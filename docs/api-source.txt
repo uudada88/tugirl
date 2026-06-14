@@ -1,0 +1,209 @@
+﻿# 说明
+
+
+应用相关
+
+
+	1. 所有广场的应用均可以调用API
+2. 支持定制各种AI应用并使用 API 调用
+3. 支持自行创建 AI 应用并使用 API 调用
+4.  应用信息及参数查看：
+  
+
+	内容存储
+	1. 本站生成内容默认提供存储地址，并在调用 API查询结果时返回
+2. 超过 30 天的历史记录将自动清除，请自主保存历史内容
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+      
+# 调用API
+# 获取token接口
+       调用地址：https://comfyai.site/cf/api/login
+       调用方式：post
+1. 注意：后续作业接口、查询接口均需要将 token 填入 header 进行鉴权。如果token过期，请重新登录获取token
+2. body 参数：
+参数
+	类型
+	说明
+	userId
+	字符串
+	用户名
+	password
+	字符串
+	密码
+	timestamp
+	数值
+	 当前时间戳/毫秒
+	
+
+3. 示例：
+  
+
+
+
+
+
+# 应用参数的集合：option
+每个应用所需的参数均不一样，参数有：图片、数值、字符串、布尔值、列表、噪声种子、模型仓库七种类型。每种类型均对应一种前端交互方式（如上传图片、输入数值、单选、开关等），所有参数的集合称为应用的 option。前端可根据option做好解析和交互
+"数字"
+	组件键值，和以下的node_id一致
+	node_id
+	参数 id（入参用）
+	inputs
+	参数名称（入参用）
+	class_type
+	参数所属节点类型
+	inputs_type
+	参数类型，前端据此判断显示多样的交互#前端开发时据此做交互。服务端用于判断传来何种类型数据（入参用）
+	inputs_default
+	参数默认的值，前端参考显示使用
+	inputs_value
+	参数赋值，将用户交互选择/输入的值赋值到该参数（入参用）
+	custom_title
+	参数显示名称，前端参考显示使用
+	node_seq
+	参数的展示排序，前端参考显示使用
+	inputs_ignore
+	参数是否必填，true=允许不填，false=必填。前端参考使用
+	inputs_option
+	用于限制参数的可选/输入等条件或范围,详见各组件介绍
+	
+
+option 详细文档：应用参数option详解
+
+
+
+
+
+
+
+
+# 查询应用的 option
+方法1：在网站页面上查看应用的option
+  
+
+
+
+方法2：实时查询应用的option在前端渲染
+调用地址：https://comfyai.site/cf/recipes/option?generateId=xxxxxx
+调用方式：get
+header 参数
+  
+
+query 参数：
+参数
+	类型
+	说明
+	generateId
+	字符串
+	应用id
+	
+
+  
+
+
+
+# 发起任务接口
+调用地址：https://comfyai.site/cf/comfy/submit
+调用方式：post
+header参数：
+  
+
+body参数：
+参数
+	值
+	说明
+	data
+
+
+
+
+
+
+	generateId
+	应用id，必填
+	appId
+	平台提供的 appid，必填
+	userId
+	用户名，必填
+	option
+	option集合参数，必填
+	node_id（如应用需要上传参考图或视频）
+	文件流
+	如应用需要上传参考图或视频，参数名写图片/视频所在的node_id。文件以文件流模式发送
+	
+
+  
+
+3.  data完整示例：
+
+
+{
+        "generateId": "12345678",
+        "appId": "12345678",
+        "userId": "12345678",
+        "option": {
+                "189": [{
+                        "node_id": "189",
+                        "inputs": "image",
+                        "inputs_type": "ImageUpload",
+                        "inputs_value": "12346.jpg"
+                }],
+                "31": [{
+                        "node_id": "31",
+                        "inputs": "text",
+                        "inputs_type": "string",
+                        "inputs_value": “你好请画一张美女图”
+                }]
+        }
+}
+
+
+
+
+4.  返回示例：
+"requestId"即任务id，据此调用查询作业结果接口轮询结果
+
+
+# 查询任务结果接口
+调用地址：https://comfyai.site/cf/get/comfyimage?requestId=xxxxxxx&generateType=188
+调用方式：get
+建议每5秒轮询一次
+query参数：
+参数
+	类型
+	说明
+	requestId
+	字符串
+	发起任务接口返回的 requestid
+	generateType
+	数值
+	默认188
+	
+
+  
+
+返回示例：
+requestid：任务 id
+userid：用户 id
+queue：任务排在第几位
+status：wait（队列中），fail（任务失败），finished（任务完成，且返回结果images）
+images：生成的图片/视频/音频的 url，多个结果用｜分隔
+creditsDeduct：消耗积分
+  
+
+
+
+# 全局代码
