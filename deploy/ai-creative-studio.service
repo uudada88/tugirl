@@ -1,0 +1,17 @@
+[Unit]
+Description=AI Creative Studio
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/ai-creative-studio
+EnvironmentFile=/root/ai-creative-studio/deploy/ai-creative-studio.env
+ExecStart=/usr/bin/env node --no-warnings server.js
+Restart=always
+RestartSec=5
+StandardOutput=append:/root/ai-creative-studio/data/server.log
+StandardError=append:/root/ai-creative-studio/data/server.log
+
+[Install]
+WantedBy=multi-user.target

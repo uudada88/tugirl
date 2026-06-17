@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Creative Studio Admin</title>
+    <style>
+      :root {
+        --bg: #fff0f7;
+        --panel: rgba(255, 255, 255, 0.86);
+        --ink: #3a1b2e;
+        --muted: #8a5b76;
+        --line: rgba(60, 20, 50, 0.14);
+        --accent: #e23a8b;
+        --accent-2: #a855f7;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 15% 0%, rgba(168, 85, 247, 0.16), transparent 30%),
+          linear-gradient(180deg, var(--bg), #fff);
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .page {
+        width: min(1280px, calc(100% - 28px));
+        margin: 0 auto;
+        padding: 24px 0 48px;
+      }
+
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+
+      h1,
+      h2,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        margin-bottom: 6px;
+        font-size: 30px;
+      }
+
+      p {
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      a {
+        color: var(--accent);
+        font-weight: 800;
+        text-decoration: none;
+      }
+
+      .card {
+        margin-bottom: 14px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--panel);
+        box-shadow: 0 18px 44px rgba(120, 34, 92, 0.12);
+      }
+
+      .tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+
+      .tab,
+      .primary,
+      .secondary {
+        min-height: 38px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0 14px;
+        background: #fff;
+        color: var(--ink);
+        font-weight: 900;
+      }
+
+      .tab.is-active,
+      .primary {
+        border-color: transparent;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: #fff;
+      }
+
+      .panel {
+        display: none;
+      }
+
+      .panel.is-active {
+        display: block;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+      }
+
+      label span {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      input,
+      textarea,
+      select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.82);
+        color: var(--ink);
+        padding: 10px 12px;
+        outline: none;
+      }
+
+      textarea {
+        min-height: 96px;
+        resize: vertical;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+      }
+
+      th,
+      td {
+        padding: 10px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      pre {
+        max-height: 520px;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #231425;
+        color: #fff7fb;
+        padding: 12px;
+        font-size: 12px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .row-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .stat-item {
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+      }
+
+      .stat-item span,
+      .stat-item strong {
+        display: block;
+      }
+
+      .stat-item span {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .stat-item strong {
+        margin-top: 4px;
+        font-size: 22px;
+      }
+
+      .mini-button {
+        min-height: 30px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #fff;
+        color: var(--accent);
+        padding: 0 10px;
+        font-size: 12px;
+        font-weight: 900;
+      }
+
+      .mini-button.is-danger {
+        border-color: rgba(185, 28, 28, 0.18);
+        color: #b91c1c;
+        background: #fff1f2;
+      }
+
+      .error {
+        color: #b42318;
+        font-weight: 800;
+      }
+
+      @media (max-width: 760px) {
+        .top,
+        .grid,
+        .stat-grid {
+          grid-template-columns: 1fr;
+          display: grid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="top">
+        <div>
+          <h1>管理后台</h1>
+          <p>V1 配置中心：模式、风格、提示词模板和 Provider 配置。</p>
+        </div>
+        <a href="index.html">返回前台</a>
+      </header>
+
+      <section class="card" id="login-card">
+        <h2>登录</h2>
+        <div class="grid">
+          <label><span>用户名</span><input id="login-username" value="admin" /></label>
+          <label><span>密码</span><input id="login-password" type="password" placeholder="ADMIN_PASSWORD" /></label>
+        </div>
+        <p class="error" id="login-error"></p>
+        <button class="primary" id="login-button" type="button">进入后台</button>
+      </section>
+
+      <section id="admin-app" class="hidden">
+        <nav class="tabs">
+          <button class="tab is-active" data-panel="modes" type="button">模式</button>
+          <button class="tab" data-panel="styles" type="button">风格</button>
+          <button class="tab" data-panel="templates" type="button">提示词模板</button>
+          <button class="tab" data-panel="providers" type="button">Provider</button>
+          <button class="tab" data-panel="prompt-refine" type="button">提示词优化</button>
+          <button class="tab" data-panel="upstream" type="button">生成配置</button>
+          <button class="tab" data-panel="comfy-discovery" type="button">应用发现</button>
+          <button class="tab" data-panel="tasks" type="button">任务</button>
+          <button class="tab" data-panel="audit" type="button">审计</button>
+          <button class="tab" data-panel="developer-doc" type="button">开发交接</button>
+        </nav>
+
+        <section class="panel is-active" id="panel-modes">
+          <article class="card">
+            <h2>模式配置</h2>
+            <form id="mode-form" class="grid">
+              <label><span>modeKey</span><input name="modeKey" value="text-image" /></label>
+              <label><span>名称</span><input name="label" value="文生图" /></label>
+              <label><span>副标题</span><input name="subtitle" value="输入提示词，快速生成图片方案。" /></label>
+              <label><span>按钮文案</span><input name="button" value="生成图片" /></label>
+              <label><span>输出类型</span><select name="outputType"><option>image</option><option>video</option></select></label>
+              <label><span>需要上传</span><select name="upload"><option value="false">否</option><option value="true">是</option></select></label>
+              <label><span>排序</span><input name="sortOrder" value="1" /></label>
+              <label><span>启用</span><select name="enabled"><option value="true">启用</option><option value="false">停用</option></select></label>
+              <label><span>默认提示词</span><textarea name="prompt">未来感玻璃温室，傍晚暖光，精致室内植物，电影感构图</textarea></label>
+              <label><span>结果元信息</span><input name="meta" value="文生图 · 1:1 · seed random" /></label>
+              <label><span>示例图</span><input name="image" value="assets/text-to-image.jpg" /></label>
+            </form>
+            <button class="primary" data-submit="mode-form" type="button">保存模式</button>
+          </article>
+          <article class="card"><div id="modes-table"></div></article>
+        </section>
+
+        <section class="panel" id="panel-styles">
+          <article class="card">
+            <h2>风格配置</h2>
+            <form id="style-form" class="grid">
+              <label><span>styleKey</span><input name="styleKey" value="dream" /></label>
+              <label><span>名称</span><input name="label" value="梦幻" /></label>
+              <label><span>提示词前缀</span><input name="promptPrefix" value="梦幻风格" /></label>
+              <label><span>排序</span><input name="sortOrder" value="5" /></label>
+              <label><span>启用</span><select name="enabled"><option value="true">启用</option><option value="false">停用</option></select></label>
+            </form>
+            <div class="row-actions">
+              <button class="primary" data-submit="style-form" type="button">保存风格</button>
+              <button class="secondary" id="new-style-button" type="button">新建风格</button>
+            </div>
+          </article>
+          <article class="card"><div id="styles-table"></div></article>
+        </section>
+
+        <section class="panel" id="panel-templates">
+          <article class="card">
+            <h2>提示词模板</h2>
+            <form id="template-form" class="grid">
+              <label><span>ID（编辑时填写）</span><input name="id" /></label>
+              <label><span>模式</span><select name="modeKey" id="template-mode-select"></select></label>
+              <label><span>标题</span><input name="title" value="梦幻粉色房间" /></label>
+              <label><span>排序</span><input name="sortOrder" value="10" /></label>
+              <label><span>启用</span><select name="enabled"><option value="true">启用</option><option value="false">停用</option></select></label>
+              <label><span>模板内容</span><textarea name="prompt">粉色梦幻卧室，柔软床品，温暖灯光，精致装饰，治愈氛围，高清细节</textarea></label>
+            </form>
+            <div class="row-actions">
+              <button class="primary" data-submit="template-form" type="button">保存模板</button>
+              <button class="secondary" id="new-template-button" type="button">新建模板</button>
+            </div>
+          </article>
+          <article class="card"><div id="templates-table"></div></article>
+        </section>
+
+        <section class="panel" id="panel-providers">
+          <article class="card">
+            <h2>Provider 配置</h2>
+            <form id="provider-form" class="grid">
+              <label><span>providerKey</span><input name="providerKey" value="prompt-openai-compatible" /></label>
+              <label><span>类型</span><select name="type"><option value="prompt_refine">prompt_refine</option><option value="generation">generation</option></select></label>
+              <label><span>名称</span><input name="name" value="提示词优化 Provider" /></label>
+              <label><span>Base URL</span><input name="baseUrl" value="https://grok.addevcloud.com/" /></label>
+              <label><span>模型</span><input name="model" value="grok-4.20-0309-non-reasoning" /></label>
+              <label><span>超时 ms</span><input name="timeoutMs" value="30000" /></label>
+              <label><span>启用</span><select name="enabled"><option value="false">停用</option><option value="true">启用</option></select></label>
+            </form>
+            <button class="primary" data-submit="provider-form" type="button">保存 Provider</button>
+          </article>
+          <article class="card"><div id="providers-table"></div></article>
+        </section>
+
+        <section class="panel" id="panel-prompt-refine">
+          <article class="card">
+            <h2>AI 修正提示词配置</h2>
+            <form id="prompt-refine-form" class="grid">
+              <label><span>Provider Key</span><input name="providerKey" value="prompt-openai-compatible" /></label>
+              <label><span>启用</span><select name="enabled"><option value="true">启用</option><option value="false">停用</option></select></label>
+              <label><span>失败时本地降级</span><select name="fallbackEnabled"><option value="true">启用</option><option value="false">停用</option></select></label>
+              <label><span>Temperature</span><input name="temperature" value="0.4" /></label>
+              <label><span>Max Tokens</span><input name="maxTokens" value="900" /></label>
+              <label><span>系统提示词</span><textarea name="systemPrompt">你是 AI Creative Studio 的提示词优化助手。把用户输入改写成更适合生成模型的中文提示词，只输出优化后的提示词。</textarea></label>
+            </form>
+            <button class="primary" data-submit="prompt-refine-form" type="button">保存提示词优化配置</button>
+          </article>
+          <article class="card">
+            <h2>最近调用</h2>
+            <div id="provider-calls-table"></div>
+          </article>
+        </section>
+
+        <section class="panel" id="panel-upstream">
+          <article class="card">
+            <h2>上游应用配置</h2>
+            <form id="upstream-form" class="grid">
+              <label><span>模式</span><select name="modeKey" id="upstream-mode-select"></select></label>
+              <label><span>Provider Key</span><input name="providerKey" value="comfyai" /></label>
+              <label><span>generateId</span><input name="generateId" /></label>
+              <label><span>appId</span><input name="appId" /></label>
+              <label><span>generateType</span><input name="generateType" value="188" /></label>
+              <label><span>提示词 node_id</span><input name="promptNodeId" /></label>
+              <label><span>上传 node_id</span><input name="uploadNodeId" /></label>
+              <label><span>上传槽位 JSON</span><textarea name="uploadSlotsJson" placeholder='{"main":"340","reference":"341","background":"342","mask":"343"}'></textarea></label>
+              <label><span>启用</span><select name="enabled"><option value="false">停用</option><option value="true">启用</option></select></label>
+            </form>
+            <button class="primary" data-submit="upstream-form" type="button">保存上游配置</button>
+          </article>
+          <article class="card"><div id="upstream-table"></div></article>
+        </section>
+
+        <section class="panel" id="panel-comfy-discovery">
+          <article class="card">
+            <h2>ComfyAI 广场应用发现</h2>
+            <form id="comfy-discovery-form" class="grid">
+              <label><span>搜索词</span><textarea name="queries">通用文生图
+文生图
+图生图
+角色一致性
+文生视频
+图生视频
+视频</textarea></label>
+              <label><span>页数</span><input name="pages" value="2" /></label>
+              <label><span>每页数量</span><input name="pageSize" value="20" /></label>
+            </form>
+            <button class="primary" id="discover-comfy-button" type="button">扫描并解析 option</button>
+          </article>
+          <article class="card">
+            <h2>前台应用配置</h2>
+            <form id="public-app-form" class="grid">
+              <label><span>generateId</span><input name="generateId" /></label>
+              <label><span>前台展示</span><select name="publicEnabled"><option value="false">隐藏</option><option value="true">展示</option></select></label>
+              <label><span>排序</span><input name="publicSortOrder" value="0" /></label>
+              <label><span>说明文字</span><textarea name="publicDescription"></textarea></label>
+              <label><span>说明文档</span><textarea name="publicDoc"></textarea></label>
+            </form>
+            <button class="primary" id="save-public-app-button" type="button">保存前台应用</button>
+          </article>
+          <article class="card"><div id="comfy-candidates-table"></div></article>
+        </section>
+
+        <section class="panel" id="panel-tasks">
+          <article class="card">
+            <h2>运营概览</h2>
+            <div id="ops-stats"></div>
+            <button class="primary" id="recover-timeouts-button" type="button">补查超时任务</button>
+            <button class="secondary" id="export-config-button" type="button">导出配置</button>
+          </article>
+          <article class="card">
+            <h2>存储管理</h2>
+            <div id="storage-stats"></div>
+            <form id="storage-cleanup-form" class="grid">
+              <label><span>清理多少天前</span><input name="olderThanDays" value="30" /></label>
+              <label><span>清理生成结果</span><select name="includeGenerated"><option value="true">是</option><option value="false">否</option></select></label>
+              <label><span>清理上传文件</span><select name="includeUploads"><option value="true">是</option><option value="false">否</option></select></label>
+            </form>
+            <button class="primary" id="cleanup-storage-button" type="button">清理过期文件</button>
+          </article>
+          <article class="card">
+            <h2>最近任务</h2>
+            <form id="task-filter-form" class="grid">
+              <label><span>状态</span><input name="status" placeholder="succeeded / failed / queued" /></label>
+              <label><span>模式</span><input name="modeKey" placeholder="text-image / image-video" /></label>
+              <label><span>输出类型</span><select name="outputType"><option value="">全部</option><option value="image">image</option><option value="video">video</option></select></label>
+              <label><span>错误码</span><input name="errorCode" placeholder="POLL_FAILED" /></label>
+              <label><span>搜索</span><input name="q" placeholder="taskId / requestId / prompt" /></label>
+            </form>
+            <button class="primary" id="filter-tasks-button" type="button">筛选任务</button>
+            <div id="tasks-table"></div>
+          </article>
+          <article class="card">
+            <h2>任务调试日志</h2>
+            <pre id="task-debug-view">点击任务表里的“调试”查看发送给上游的参数和返回摘要。</pre>
+          </article>
+        </section>
+
+        <section class="panel" id="panel-audit">
+          <article class="card">
+            <h2>操作审计</h2>
+            <div id="audit-table"></div>
+          </article>
+        </section>
+
+        <section class="panel" id="panel-developer-doc">
+          <article class="card">
+            <h2>开发交接文档</h2>
+            <p>该文档通过后台鉴权接口加载，不在公开静态页面里暴露。</p>
+            <button class="primary" id="load-developer-doc-button" type="button">加载开发文档</button>
+          </article>
+          <article class="card">
+            <pre id="developer-doc-view">登录后台后点击“加载开发文档”。</pre>
+          </article>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      let token = localStorage.getItem("acs-admin-token") || "";
+      let config = null;
+
+      const loginCard = document.querySelector("#login-card");
+      const adminApp = document.querySelector("#admin-app");
+      const loginError = document.querySelector("#login-error");
+
+      async function api(path, options = {}) {
+        const response = await fetch(path, {
+          ...options,
+          headers: {
+            "content-type": "application/json",
+            ...(token ? { authorization: `Bearer ${token}` } : {}),
+            ...(options.headers || {})
+          }
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "request_failed");
+        return data;
+      }
+
+      function formData(formId) {
+        const form = document.querySelector(`#${formId}`);
+        const data = Object.fromEntries(new FormData(form).entries());
+        ["enabled", "upload", "fallbackEnabled", "includeGenerated", "includeUploads", "publicEnabled"].forEach((key) => {
+          if (key in data) data[key] = data[key] === "true";
+        });
+        return data;
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function table(rows, columns) {
+        return `
+          <table>
+            <thead><tr>${columns.map((col) => `<th>${col.label}</th>`).join("")}</tr></thead>
+            <tbody>
+              ${rows
+                .map((row) => `<tr>${columns.map((col) => `<td>${col.render ? col.render(row) : escapeHtml(row[col.key])}</td>`).join("")}</tr>`)
+                .join("")}
+            </tbody>
+          </table>
+        `;
+      }
+
+      function actionButton(type, id) {
+        return `<button class="mini-button" type="button" data-edit-type="${escapeHtml(type)}" data-edit-id="${escapeHtml(id)}">编辑</button>`;
+      }
+
+      function deleteButton(type, id, label) {
+        return `<button class="mini-button is-danger" type="button" data-delete-type="${escapeHtml(type)}" data-delete-id="${escapeHtml(id)}" data-delete-label="${escapeHtml(label)}">删除</button>`;
+      }
+
+      function debugButton(id) {
+        return `<button class="mini-button" type="button" data-debug-task="${escapeHtml(id)}">调试</button>`;
+      }
+
+      function applyCandidateButton(modeKey, generateId) {
+        return `<button class="mini-button" type="button" data-apply-candidate="${escapeHtml(generateId)}" data-mode-key="${escapeHtml(modeKey)}">${escapeHtml(modeKey)}</button>`;
+      }
+
+      function isActiveTask(status) {
+        return ["created", "validating", "submitted", "queued", "running", "downloading"].includes(status);
+      }
+
+      function formatDuration(seconds) {
+        const total = Math.max(0, Number(seconds || 0));
+        const minutes = Math.floor(total / 60);
+        const secs = total % 60;
+        if (minutes >= 60) return `${Math.floor(minutes / 60)}小时${minutes % 60}分`;
+        if (minutes > 0) return `${minutes}分${String(secs).padStart(2, "0")}秒`;
+        return `${secs}秒`;
+      }
+
+      function formatBytes(bytes) {
+        const value = Number(bytes || 0);
+        if (value >= 1024 * 1024 * 1024) return `${(value / 1024 / 1024 / 1024).toFixed(2)} GB`;
+        if (value >= 1024 * 1024) return `${(value / 1024 / 1024).toFixed(2)} MB`;
+        if (value >= 1024) return `${(value / 1024).toFixed(1)} KB`;
+        return `${value} B`;
+      }
+
+      function taskDuration(row) {
+        if (row.durationSeconds !== null && row.durationSeconds !== undefined) return formatDuration(row.durationSeconds);
+        return formatDuration(row.elapsedSeconds || 0);
+      }
+
+      function taskActions(row) {
+        return `<div class="row-actions">
+          ${debugButton(row.id)}
+          ${isActiveTask(row.status) ? `<button class="mini-button is-danger" type="button" data-cancel-task="${escapeHtml(row.id)}">取消</button>` : ""}
+        </div>`;
+      }
+
+      function renderStorage(storage) {
+        document.querySelector("#storage-stats").innerHTML = `
+          <div class="stat-grid">
+            <div class="stat-item"><span>总文件</span><strong>${escapeHtml(storage.total?.files || 0)}</strong></div>
+            <div class="stat-item"><span>总占用</span><strong>${escapeHtml(formatBytes(storage.total?.sizeBytes || 0))}</strong></div>
+            <div class="stat-item"><span>生成文件</span><strong>${escapeHtml(storage.generated?.files || 0)}</strong></div>
+            <div class="stat-item"><span>生成占用</span><strong>${escapeHtml(formatBytes(storage.generated?.sizeBytes || 0))}</strong></div>
+            <div class="stat-item"><span>上传占用</span><strong>${escapeHtml(formatBytes(storage.uploads?.sizeBytes || 0))}</strong></div>
+          </div>
+        `;
+      }
+
+      async function loadStorage() {
+        const data = await api("/api/admin/storage");
+        renderStorage(data.storage || {});
+      }
+
+      async function filterTasks() {
+        const params = new URLSearchParams();
+        Object.entries(formData("task-filter-form")).forEach(([key, value]) => {
+          if (value !== "") params.set(key, value);
+        });
+        const data = await api(`/api/admin/tasks?${params.toString()}`);
+        config.recentTasks = data.tasks || [];
+        render();
+      }
+
+      function downloadJson(filename, payload) {
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        URL.revokeObjectURL(link.href);
+        link.remove();
+      }
+
+      function setFormValues(formId, values, shouldScroll = true) {
+        const form = document.querySelector(`#${formId}`);
+        Object.entries(values).forEach(([name, value]) => {
+          const field = form.elements[name];
+          if (!field) return;
+          field.value = typeof value === "boolean" ? String(value) : value ?? "";
+        });
+        if (shouldScroll) form.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      function editConfig(type, id) {
+        if (type === "mode") {
+          const row = config.allModes.find((item) => item.modeKey === id);
+          if (!row) return;
+          setFormValues("mode-form", {
+            modeKey: row.modeKey,
+            label: row.label,
+            subtitle: row.subtitle,
+            button: row.button,
+            outputType: row.outputType,
+            upload: row.upload,
+            sortOrder: row.sortOrder,
+            enabled: row.enabled,
+            prompt: row.prompt,
+            title: row.title,
+            meta: row.meta,
+            image: row.image
+          });
+          return;
+        }
+
+        if (type === "style") {
+          const row = config.allStyles.find((item) => item.styleKey === id);
+          if (!row) return;
+          setFormValues("style-form", {
+            styleKey: row.styleKey,
+            label: row.label,
+            promptPrefix: row.promptPrefix,
+            sortOrder: row.sortOrder,
+            enabled: row.enabled
+          });
+          return;
+        }
+
+        if (type === "template") {
+          const row = config.allTemplates.find((item) => String(item.id) === String(id));
+          if (!row) return;
+          setFormValues("template-form", {
+            id: row.id,
+            modeKey: row.modeKey,
+            title: row.title,
+            sortOrder: row.sortOrder,
+            enabled: row.enabled,
+            prompt: row.prompt
+          });
+          return;
+        }
+
+        if (type === "provider") {
+          const row = config.providers.find((item) => item.providerKey === id);
+          if (!row) return;
+          setFormValues("provider-form", {
+            providerKey: row.providerKey,
+            type: row.type,
+            name: row.name,
+            baseUrl: row.baseUrl,
+            model: row.model,
+            timeoutMs: row.timeoutMs,
+            enabled: row.enabled
+          });
+          return;
+        }
+
+        if (type === "upstream") {
+          const row = config.upstreamApps.find((item) => item.modeKey === id);
+          if (!row) return;
+          setFormValues("upstream-form", {
+            modeKey: row.modeKey,
+            providerKey: row.providerKey,
+            generateId: row.generateId,
+            appId: row.appId,
+            generateType: row.generateType,
+            promptNodeId: row.promptNodeId,
+            uploadNodeId: row.uploadNodeId,
+            uploadSlotsJson: row.uploadSlotsJson || JSON.stringify(row.uploadSlots || {}, null, 2),
+            enabled: row.enabled
+          });
+        }
+      }
+
+      function resetStyleForm() {
+        const nextSortOrder = Math.max(0, ...(config.allStyles || []).map((item) => Number(item.sortOrder || 0))) + 10;
+        setFormValues("style-form", {
+          styleKey: "",
+          label: "",
+          promptPrefix: "",
+          sortOrder: nextSortOrder,
+          enabled: true
+        });
+      }
+
+      function resetTemplateForm() {
+        const nextSortOrder = Math.max(0, ...(config.allTemplates || []).map((item) => Number(item.sortOrder || 0))) + 10;
+        setFormValues("template-form", {
+          id: "",
+          modeKey: config.allModes?.[0]?.modeKey || "text-image",
+          title: "",
+          sortOrder: nextSortOrder,
+          enabled: true,
+          prompt: ""
+        });
+      }
+
+      function renderPromptRefineConfig() {
+        const refine = config.promptRefineConfig;
+        if (!refine) return;
+        setFormValues("prompt-refine-form", {
+          providerKey: refine.providerKey,
+          enabled: refine.enabled,
+          temperature: refine.temperature,
+          maxTokens: refine.maxTokens,
+          fallbackEnabled: refine.fallbackEnabled,
+          systemPrompt: refine.systemPrompt
+        }, false);
+      }
+
+      function render() {
+        document.querySelector("#template-mode-select").innerHTML = config.allModes
+          .map((mode) => `<option value="${mode.modeKey}">${mode.label}</option>`)
+          .join("");
+        document.querySelector("#upstream-mode-select").innerHTML = config.allModes
+          .map((mode) => `<option value="${mode.modeKey}">${mode.label}</option>`)
+          .join("");
+
+        document.querySelector("#modes-table").innerHTML = table(config.allModes, [
+          { key: "modeKey", label: "key" },
+          { key: "label", label: "名称" },
+          { key: "outputType", label: "输出" },
+          { key: "upload", label: "上传" },
+          { key: "enabled", label: "启用" },
+          { key: "sortOrder", label: "排序" },
+          { label: "操作", render: (row) => `<div class="row-actions">${actionButton("mode", row.modeKey)}</div>` }
+        ]);
+        document.querySelector("#styles-table").innerHTML = table(config.allStyles, [
+          { key: "styleKey", label: "key" },
+          { key: "label", label: "名称" },
+          { key: "promptPrefix", label: "提示词前缀" },
+          { key: "enabled", label: "启用" },
+          { key: "sortOrder", label: "排序" },
+          {
+            label: "操作",
+            render: (row) => `<div class="row-actions">${
+              actionButton("style", row.styleKey)
+            }${row.styleKey ? deleteButton("style", row.styleKey, row.label) : ""}</div>`
+          }
+        ]);
+        document.querySelector("#templates-table").innerHTML = table(config.allTemplates, [
+          { key: "id", label: "ID" },
+          { key: "modeKey", label: "模式" },
+          { key: "title", label: "标题" },
+          { key: "enabled", label: "启用" },
+          { key: "sortOrder", label: "排序" },
+          { key: "prompt", label: "内容", render: (row) => escapeHtml(row.prompt.slice(0, 80)) },
+          { label: "操作", render: (row) => `<div class="row-actions">${actionButton("template", row.id)}${deleteButton("template", row.id, row.title)}</div>` }
+        ]);
+        document.querySelector("#providers-table").innerHTML = table(config.providers, [
+          { key: "providerKey", label: "key" },
+          { key: "type", label: "类型" },
+          { key: "name", label: "名称" },
+          { key: "baseUrl", label: "Base URL" },
+          { key: "model", label: "模型" },
+          { key: "enabled", label: "启用" },
+          { label: "操作", render: (row) => `<div class="row-actions">${actionButton("provider", row.providerKey)}</div>` }
+        ]);
+        renderPromptRefineConfig();
+        document.querySelector("#provider-calls-table").innerHTML = table(config.providerCalls, [
+          { key: "id", label: "ID" },
+          { key: "provider_key", label: "Provider" },
+          { key: "operation", label: "操作" },
+          { key: "status", label: "状态" },
+          { key: "status_code", label: "HTTP" },
+          { key: "duration_ms", label: "耗时 ms" },
+          { key: "error_code", label: "错误" },
+          { key: "created_at", label: "时间" }
+        ]);
+        document.querySelector("#upstream-table").innerHTML = table(config.upstreamApps, [
+          { key: "modeKey", label: "模式" },
+          { key: "providerKey", label: "Provider" },
+          { key: "generateId", label: "generateId" },
+          { key: "appId", label: "appId" },
+          { key: "generateType", label: "generateType" },
+          { key: "promptNodeId", label: "提示词 node_id" },
+          { key: "uploadNodeId", label: "上传 node_id" },
+          { key: "uploadSlotsJson", label: "上传槽位" },
+          { key: "enabled", label: "启用" },
+          { label: "操作", render: (row) => `<div class="row-actions">${actionButton("upstream", row.modeKey)}</div>` }
+        ]);
+        document.querySelector("#comfy-candidates-table").innerHTML = table(config.upstreamAppCandidates || [], [
+          { key: "name", label: "应用" },
+          { key: "generateId", label: "generateId" },
+          { key: "usedCount", label: "使用" },
+          { key: "credits", label: "积分" },
+          { key: "suggestedMode", label: "建议模式" },
+          { key: "promptNodeId", label: "提示词 node" },
+          { key: "uploadNodeId", label: "上传 node" },
+          { key: "publicEnabled", label: "前台" },
+          { key: "publicDescription", label: "说明" },
+          { key: "adultFlag", label: "敏感" },
+          {
+            label: "节点摘要",
+            render: (row) => {
+              const counts = row.optionSummary?.counts || {};
+              return escapeHtml(`文字${counts.string || 0} 上传${counts.upload || 0} 选择${counts.select || 0} Seed${counts.seed || 0}`);
+            }
+          },
+          {
+            label: "应用",
+            render: (row) => `<div class="row-actions">${
+              ["text-image", "image-image", "text-video", "image-video"].map((mode) => applyCandidateButton(mode, row.generateId)).join("")
+            }<button class="mini-button" type="button" data-edit-public-app="${escapeHtml(row.generateId)}">前台配置</button></div>`
+          }
+        ]);
+        const stats = config.opsStats || {};
+        document.querySelector("#ops-stats").innerHTML = `
+          <div class="stat-grid">
+            <div class="stat-item"><span>24h 任务</span><strong>${escapeHtml(stats.total24h || 0)}</strong></div>
+            <div class="stat-item"><span>成功</span><strong>${escapeHtml(stats.succeeded24h || 0)}</strong></div>
+            <div class="stat-item"><span>失败</span><strong>${escapeHtml(stats.failed24h || 0)}</strong></div>
+            <div class="stat-item"><span>活跃</span><strong>${escapeHtml(stats.active || 0)}</strong></div>
+            <div class="stat-item"><span>成功率</span><strong>${escapeHtml(stats.successRate24h || 0)}%</strong></div>
+          </div>
+          <p>
+            平均耗时 ${escapeHtml(formatDuration(stats.avgDurationSeconds || 0))}；
+            图片平均 ${escapeHtml(formatDuration(stats.avgByType?.image || 0))}；
+            视频平均 ${escapeHtml(formatDuration(stats.avgByType?.video || 0))}；
+            本地队列 ${escapeHtml(stats.localQueue?.pending || 0)}，图片并发 ${escapeHtml(stats.localQueue?.activeImage || 0)}/${escapeHtml(stats.localQueue?.imageConcurrency || 0)}，视频并发 ${escapeHtml(stats.localQueue?.activeVideo || 0)}/${escapeHtml(stats.localQueue?.videoConcurrency || 0)}。
+          </p>
+          <p>失败排行：${escapeHtml((stats.errors || []).map((item) => `${item.code}(${item.count})`).join("，") || "无")}</p>
+        `;
+        document.querySelector("#tasks-table").innerHTML = table(config.recentTasks, [
+          { key: "id", label: "任务 ID" },
+          { key: "modeKey", label: "模式" },
+          { key: "status", label: "状态" },
+          { key: "upstreamRequestId", label: "上游 requestId" },
+          { label: "已运行/耗时", render: (row) => escapeHtml(taskDuration(row)) },
+          { key: "errorCode", label: "错误码" },
+          { key: "creditsDeduct", label: "积分" },
+          { key: "createdAt", label: "创建时间" },
+          { label: "操作", render: taskActions }
+        ]);
+        document.querySelector("#audit-table").innerHTML = table(config.auditLogs, [
+          { key: "id", label: "ID" },
+          { key: "actor", label: "用户" },
+          { key: "action", label: "动作" },
+          { key: "target_type", label: "对象" },
+          { key: "target_id", label: "ID" },
+          { key: "created_at", label: "时间" }
+        ]);
+      }
+
+      async function loadConfig() {
+        config = await api("/api/admin/config");
+        loginCard.classList.add("hidden");
+        adminApp.classList.remove("hidden");
+        render();
+        await loadStorage().catch(() => {});
+      }
+
+      async function loadDeveloperDoc() {
+        const target = document.querySelector("#developer-doc-view");
+        const button = document.querySelector("#load-developer-doc-button");
+        button.disabled = true;
+        button.textContent = "加载中...";
+        try {
+          const data = await api("/api/admin/developer-doc");
+          target.textContent = data.markdown || "暂无文档";
+        } catch (error) {
+          target.textContent = error.message || "加载失败";
+        } finally {
+          button.disabled = false;
+          button.textContent = "加载开发文档";
+        }
+      }
+
+      document.querySelector("#login-button").addEventListener("click", async () => {
+        loginError.textContent = "";
+        try {
+          const result = await api("/api/admin/login", {
+            method: "POST",
+            body: JSON.stringify({
+              username: document.querySelector("#login-username").value,
+              password: document.querySelector("#login-password").value
+            })
+          });
+          token = result.token;
+          localStorage.setItem("acs-admin-token", token);
+          await loadConfig();
+        } catch (error) {
+          loginError.textContent = "登录失败";
+        }
+      });
+
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("is-active", item === tab));
+          document.querySelectorAll(".panel").forEach((panel) => panel.classList.toggle("is-active", panel.id === `panel-${tab.dataset.panel}`));
+        });
+      });
+
+      adminApp.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-edit-type]");
+        if (!button) return;
+        editConfig(button.dataset.editType, button.dataset.editId);
+      });
+
+      adminApp.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-delete-type]");
+        if (!button) return;
+        const type = button.dataset.deleteType;
+        const id = button.dataset.deleteId;
+        const label = button.dataset.deleteLabel || id;
+        if (!confirm(`确认删除「${label}」？删除后前台会立即不再显示。`)) return;
+        const endpoint = type === "style"
+          ? `/api/admin/styles/${encodeURIComponent(id)}`
+          : `/api/admin/templates/${encodeURIComponent(id)}`;
+        button.disabled = true;
+        button.textContent = "删除中...";
+        try {
+          const result = await api(endpoint, { method: "DELETE" });
+          config = result.config;
+          render();
+        } catch (error) {
+          button.disabled = false;
+          button.textContent = error.message || "删除失败";
+        }
+      });
+
+      adminApp.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-debug-task]");
+        if (!button) return;
+        const target = document.querySelector("#task-debug-view");
+        target.textContent = "加载中...";
+        try {
+          const data = await api(`/api/admin/tasks/${button.dataset.debugTask}/debug`);
+          target.textContent = JSON.stringify(data, null, 2);
+        } catch (error) {
+          target.textContent = "加载失败";
+        }
+      });
+
+      adminApp.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-cancel-task]");
+        if (!button) return;
+        button.disabled = true;
+        button.textContent = "取消中...";
+        try {
+          const result = await api(`/api/admin/tasks/${button.dataset.cancelTask}/cancel`, { method: "POST" });
+          config = result.config;
+          render();
+        } catch (error) {
+          button.disabled = false;
+          button.textContent = error.message || "取消失败";
+        }
+      });
+
+      adminApp.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-apply-candidate]");
+        if (!button) return;
+        const result = await api("/api/admin/comfy/apply-candidate", {
+          method: "POST",
+          body: JSON.stringify({
+            generateId: button.dataset.applyCandidate,
+            modeKey: button.dataset.modeKey
+          })
+        });
+        config = result.config;
+        render();
+      });
+
+      adminApp.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-edit-public-app]");
+        if (!button) return;
+        const row = (config.upstreamAppCandidates || []).find((item) => item.generateId === button.dataset.editPublicApp);
+        if (!row) return;
+        setFormValues("public-app-form", {
+          generateId: row.generateId,
+          publicEnabled: row.publicEnabled,
+          publicSortOrder: row.publicSortOrder || 0,
+          publicDescription: row.publicDescription || row.name,
+          publicDoc: row.publicDoc || ""
+        });
+      });
+
+      document.querySelector("#save-public-app-button").addEventListener("click", async () => {
+        const button = document.querySelector("#save-public-app-button");
+        button.disabled = true;
+        button.textContent = "保存中...";
+        try {
+          const result = await api("/api/admin/comfy/public-app", {
+            method: "POST",
+            body: JSON.stringify(formData("public-app-form"))
+          });
+          config = result.config;
+          render();
+        } finally {
+          button.disabled = false;
+          button.textContent = "保存前台应用";
+        }
+      });
+
+      document.querySelector("#discover-comfy-button").addEventListener("click", async () => {
+        const button = document.querySelector("#discover-comfy-button");
+        button.disabled = true;
+        button.textContent = "扫描中...";
+        try {
+          const result = await api("/api/admin/comfy/discover", {
+            method: "POST",
+            body: JSON.stringify(formData("comfy-discovery-form"))
+          });
+          config = result.config;
+          render();
+        } finally {
+          button.disabled = false;
+          button.textContent = "扫描并解析 option";
+        }
+      });
+
+      document.querySelector("#recover-timeouts-button").addEventListener("click", async () => {
+        const button = document.querySelector("#recover-timeouts-button");
+        button.disabled = true;
+        button.textContent = "补查中...";
+        try {
+          const result = await api("/api/admin/tasks/recover-timeouts", { method: "POST" });
+          config = result.config;
+          render();
+        } finally {
+          button.disabled = false;
+          button.textContent = "补查超时任务";
+        }
+      });
+
+      document.querySelector("#filter-tasks-button").addEventListener("click", () => {
+        filterTasks().catch(() => {});
+      });
+
+      document.querySelector("#cleanup-storage-button").addEventListener("click", async () => {
+        const button = document.querySelector("#cleanup-storage-button");
+        button.disabled = true;
+        button.textContent = "清理中...";
+        try {
+          const result = await api("/api/admin/storage/cleanup", {
+            method: "POST",
+            body: JSON.stringify(formData("storage-cleanup-form"))
+          });
+          config = result.config;
+          render();
+          renderStorage(result.storage || {});
+        } finally {
+          button.disabled = false;
+          button.textContent = "清理过期文件";
+        }
+      });
+
+      document.querySelector("#export-config-button").addEventListener("click", async () => {
+        const data = await api("/api/admin/config-export");
+        downloadJson(`ai-creative-studio-config-${new Date().toISOString().slice(0, 10)}.json`, data.snapshot);
+      });
+
+      document.querySelector("#new-style-button").addEventListener("click", resetStyleForm);
+      document.querySelector("#new-template-button").addEventListener("click", resetTemplateForm);
+      document.querySelector("#load-developer-doc-button").addEventListener("click", loadDeveloperDoc);
+
+      document.querySelectorAll("[data-submit]").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const formId = button.dataset.submit;
+          const endpoint = {
+            "mode-form": "/api/admin/modes",
+            "style-form": "/api/admin/styles",
+            "template-form": "/api/admin/templates",
+            "provider-form": "/api/admin/providers",
+            "prompt-refine-form": "/api/admin/prompt-refine-config",
+            "upstream-form": "/api/admin/upstream-apps"
+          }[formId];
+          const result = await api(endpoint, { method: "POST", body: JSON.stringify(formData(formId)) });
+          config = result.config;
+          render();
+        });
+      });
+
+      if (token) loadConfig().catch(() => localStorage.removeItem("acs-admin-token"));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>任务详情 - AI Creative Studio</title>
+    <style>
+      :root {
+        --bg: #fff0f7;
+        --panel: rgba(255, 255, 255, 0.88);
+        --ink: #35172b;
+        --muted: #8a5b76;
+        --line: rgba(60, 20, 50, 0.14);
+        --accent: #e23a8b;
+        --accent-2: #a855f7;
+        --shadow: 0 20px 60px rgba(120, 34, 92, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 12% 0%, rgba(226, 58, 139, 0.16), transparent 30%),
+          linear-gradient(180deg, var(--bg), #fff);
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      .page {
+        width: min(1160px, calc(100% - 28px));
+        margin: 0 auto;
+        padding: 22px 0 48px;
+      }
+
+      .topbar,
+      .summary,
+      .actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+
+      a,
+      button {
+        min-height: 38px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0 14px;
+        background: rgba(255, 255, 255, 0.76);
+        color: var(--ink);
+        font-weight: 900;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .primary {
+        border-color: transparent;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: #fff;
+      }
+
+      .danger {
+        border-color: rgba(185, 28, 28, 0.18);
+        background: rgba(255, 241, 242, 0.92);
+        color: #b91c1c;
+      }
+
+      h1,
+      h2,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        margin-bottom: 6px;
+        font-size: clamp(28px, 5vw, 54px);
+      }
+
+      p {
+        color: var(--muted);
+        line-height: 1.65;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(340px, 0.75fr);
+        align-items: start;
+        gap: 16px;
+        margin-top: 16px;
+      }
+
+      .card {
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+      }
+
+      .media-view {
+        display: grid;
+        grid-template-rows: auto auto;
+        align-content: start;
+        gap: 10px;
+      }
+
+      #primary-media {
+        display: grid;
+      }
+
+      .media-view img,
+      .media-view video {
+        display: block;
+        width: 100%;
+        max-height: 72vh;
+        border-radius: 18px;
+        background: #190b22;
+        object-fit: contain;
+      }
+
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(72px, 96px));
+        justify-content: start;
+        gap: 10px;
+      }
+
+      .gallery img,
+      .gallery video {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: 1 / 1;
+        border-radius: 12px;
+        background: #190b22;
+        object-fit: cover;
+        pointer-events: none;
+      }
+
+      .media-thumb {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        overflow: hidden;
+        border: 0;
+        padding: 0;
+        border-radius: 12px;
+        background: transparent;
+      }
+
+      .media-thumb.is-active {
+        outline: 3px solid rgba(226, 58, 139, 0.78);
+        outline-offset: 2px;
+      }
+
+      .kv {
+        display: grid;
+        gap: 10px;
+      }
+
+      .kv article {
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .kv span {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 900;
+      }
+
+      .kv strong,
+      .kv code {
+        word-break: break-all;
+      }
+
+      pre {
+        max-height: 360px;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #231425;
+        color: #fff7fb;
+        padding: 12px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .access-gate {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: none;
+        place-items: center;
+        padding: 18px;
+        background: rgba(48, 16, 40, 0.42);
+        backdrop-filter: blur(18px);
+      }
+
+      .access-gate.is-visible {
+        display: grid;
+      }
+
+      .access-card {
+        width: min(420px, 100%);
+        padding: 20px;
+        border-radius: 22px;
+        background: #fff;
+        box-shadow: var(--shadow);
+      }
+
+      .access-card input {
+        width: 100%;
+        min-height: 44px;
+        margin-bottom: 10px;
+      }
+
+      @media (max-width: 880px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        .gallery {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="access-gate" id="access-gate" aria-modal="true">
+      <div class="access-card">
+        <h2>访问验证</h2>
+        <p>请输入创作台访问码。</p>
+        <input id="access-key-input" type="password" autocomplete="current-password" />
+        <button class="primary" id="access-login-button" type="button">进入</button>
+        <p id="access-error"></p>
+      </div>
+    </section>
+
+    <main class="page">
+      <header class="topbar">
+        <div>
+          <h1>任务详情</h1>
+          <p id="task-subtitle">加载中</p>
+        </div>
+        <div class="actions">
+          <a href="index.html#history">返回历史</a>
+          <a href="admin.html">管理后台</a>
+          <button class="danger" id="delete-task-button" type="button" hidden>删除作品</button>
+        </div>
+      </header>
+
+      <section class="layout">
+        <article class="card media-view">
+          <div id="primary-media"></div>
+          <div class="gallery" id="media-gallery"></div>
+        </article>
+
+        <aside class="card">
+          <div class="summary">
+            <h2 id="task-title">任务</h2>
+            <div class="actions">
+              <button class="primary" id="download-button" type="button">下载</button>
+              <button class="primary" id="copy-button" type="button">复制参数</button>
+            </div>
+          </div>
+          <div class="kv" id="task-fields"></div>
+          <h2>完整参数</h2>
+          <pre id="task-json">{}</pre>
+        </aside>
+      </section>
+    </main>
+
+    <script>
+      const accessGate = document.querySelector("#access-gate");
+      const accessKeyInput = document.querySelector("#access-key-input");
+      const accessLoginButton = document.querySelector("#access-login-button");
+      const accessError = document.querySelector("#access-error");
+      const taskSubtitle = document.querySelector("#task-subtitle");
+      const taskTitle = document.querySelector("#task-title");
+      const primaryMedia = document.querySelector("#primary-media");
+      const mediaGallery = document.querySelector("#media-gallery");
+      const taskFields = document.querySelector("#task-fields");
+      const taskJson = document.querySelector("#task-json");
+      const downloadButton = document.querySelector("#download-button");
+      const copyButton = document.querySelector("#copy-button");
+      const deleteTaskButton = document.querySelector("#delete-task-button");
+      let accessToken = localStorage.getItem("acs-public-token") || "";
+      let currentPayload = null;
+      let currentMedia = [];
+      let currentDownloadUrl = "";
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function apiFetch(path, options = {}) {
+        return fetch(path, {
+          ...options,
+          headers: {
+            ...(accessToken ? { "x-studio-token": accessToken } : {}),
+            ...(options.headers || {})
+          }
+        });
+      }
+
+      function isVideo(url = "", mimeType = "") {
+        return /^video\//i.test(mimeType) || /\.(mp4|webm|mov)(?:$|\?)/i.test(url);
+      }
+
+      function titleFromPrompt(prompt, fallback = "作品") {
+        const text = String(prompt || "").replace(/\s+/g, "").trim();
+        return Array.from(text || fallback).slice(0, 10).join("");
+      }
+
+      function mediaElement(item, className = "", options = {}) {
+        const url = item.public_url || item.url || "";
+        if (!url) return "";
+        if (isVideo(url, item.mime_type)) {
+          const controls = options.controls === false ? "" : " controls";
+          const poster = options.poster ? ` poster="${escapeHtml(options.poster)}"` : "";
+          return `<video class="${className}" src="${escapeHtml(url)}"${poster}${controls} playsinline preload="metadata"></video>`;
+        }
+        return `<img class="${className}" src="${escapeHtml(url)}" alt="生成结果" />`;
+      }
+
+      function mediaPreviewItem(item) {
+        return {
+          ...item,
+          public_url: item.thumbnail_url || item.public_url,
+          mime_type: item.thumbnail_url ? "" : item.mime_type
+        };
+      }
+
+      function downloadUrlFor(url) {
+        if (!url) return "";
+        try {
+          const nextUrl = new URL(url, window.location.origin);
+          if (nextUrl.origin === window.location.origin) nextUrl.searchParams.set("download", "1");
+          return nextUrl.toString();
+        } catch {
+          return url;
+        }
+      }
+
+      function setPrimaryMedia(item) {
+        currentDownloadUrl = item?.public_url || item?.url || "";
+        primaryMedia.innerHTML = item ? mediaElement(item, "", { controls: true, poster: item.thumbnail_url || "" }) : "<p>暂无生成结果</p>";
+      }
+
+      function formatDuration(seconds) {
+        const total = Math.max(0, Number(seconds || 0));
+        const minutes = Math.floor(total / 60);
+        const secs = total % 60;
+        if (minutes >= 60) return `${Math.floor(minutes / 60)}小时${minutes % 60}分`;
+        if (minutes > 0) return `${minutes}分${String(secs).padStart(2, "0")}秒`;
+        return `${secs}秒`;
+      }
+
+      function statusText(status) {
+        return {
+          created: "准备中",
+          validating: "准备中",
+          submitted: "已提交",
+          queued: "排队中",
+          running: "生成中",
+          downloading: "保存中",
+          succeeded: "已完成",
+          failed: "生成失败",
+          cancelled: "已取消"
+        }[status] || status || "";
+      }
+
+      function field(label, value) {
+        return `<article><span>${escapeHtml(label)}</span><strong>${escapeHtml(value || "-")}</strong></article>`;
+      }
+
+      function render(payload) {
+        currentPayload = payload;
+        const task = payload.task;
+        const media = payload.media || [];
+        currentMedia = media;
+        const first = media[0] || (task.outputUrl ? { public_url: task.outputUrl, mime_type: "" } : null);
+        taskTitle.textContent = `${titleFromPrompt(task.promptOriginal || task.promptFinal, task.modeKey)} · ${statusText(task.status)}`;
+        taskSubtitle.textContent = `${task.id} · ${task.durationSeconds ? `完成用时 ${formatDuration(task.durationSeconds)}` : `已用时 ${formatDuration(task.elapsedSeconds)}`}`;
+        deleteTaskButton.hidden = ["created", "validating", "submitted", "queued", "running", "downloading"].includes(task.status);
+        setPrimaryMedia(first);
+        mediaGallery.innerHTML = media.length > 1
+          ? media.map((item, index) => `
+              <button class="media-thumb ${index === 0 ? "is-active" : ""}" type="button" data-media-index="${index}">
+                ${mediaElement(mediaPreviewItem(item), "", { controls: false })}
+              </button>
+            `).join("")
+          : "";
+        taskFields.innerHTML = [
+          field("任务 ID", task.id),
+          field("模式", task.modeKey),
+          field("状态", statusText(task.status)),
+          field("上游 requestId", task.upstreamRequestId),
+          field("创建时间", task.createdAt),
+          field("完成时间", task.finishedAt),
+          field("耗时", task.durationSeconds ? formatDuration(task.durationSeconds) : formatDuration(task.elapsedSeconds)),
+          field("积分", task.creditsDeduct),
+          field("错误", task.errorMessage || task.errorCode),
+          field("参数", JSON.stringify(task.params || {})),
+          field("原始提示词", task.promptOriginal),
+          field("最终提示词", task.promptFinal),
+          field("负向提示词", task.negativePrompt)
+        ].join("");
+        taskJson.textContent = JSON.stringify({ task, media, events: payload.events }, null, 2);
+      }
+
+      async function loadTask() {
+        const id = new URLSearchParams(location.search).get("id");
+        if (!id) {
+          taskSubtitle.textContent = "缺少任务 ID";
+          return;
+        }
+        const response = await apiFetch(`/api/tasks/${encodeURIComponent(id)}`, { cache: "no-store" });
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) {
+          accessGate.classList.add("is-visible");
+          return;
+        }
+        if (!response.ok || !data.task) {
+          taskSubtitle.textContent = data.error || "任务不存在";
+          return;
+        }
+        render(data);
+      }
+
+      accessLoginButton.addEventListener("click", async () => {
+        accessLoginButton.disabled = true;
+        accessLoginButton.textContent = "验证中...";
+        accessError.textContent = "";
+        try {
+          const response = await fetch("/api/access/login", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ accessKey: accessKeyInput.value })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.token) throw new Error(data.error || "验证失败");
+          accessToken = data.token;
+          localStorage.setItem("acs-public-token", accessToken);
+          accessGate.classList.remove("is-visible");
+          await loadTask();
+        } catch (error) {
+          accessError.textContent = error.message || "验证失败";
+        } finally {
+          accessLoginButton.disabled = false;
+          accessLoginButton.textContent = "进入";
+        }
+      });
+
+      copyButton.addEventListener("click", async () => {
+        if (!currentPayload) return;
+        await navigator.clipboard?.writeText(JSON.stringify(currentPayload, null, 2)).catch(() => {});
+        copyButton.textContent = "已复制";
+        setTimeout(() => {
+          copyButton.textContent = "复制参数";
+        }, 1200);
+      });
+
+      downloadButton.addEventListener("click", () => {
+        if (!currentDownloadUrl) {
+          downloadButton.textContent = "暂无文件";
+          setTimeout(() => {
+            downloadButton.textContent = "下载";
+          }, 1200);
+          return;
+        }
+        const link = document.createElement("a");
+        link.href = downloadUrlFor(currentDownloadUrl);
+        link.download = currentDownloadUrl.split("/").pop() || "ai-creative-studio-output";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        downloadButton.textContent = "已开始";
+        setTimeout(() => {
+          downloadButton.textContent = "下载";
+        }, 1200);
+      });
+
+      deleteTaskButton.addEventListener("click", async () => {
+        const task = currentPayload?.task;
+        if (!task) return;
+        const title = titleFromPrompt(task.promptOriginal || task.promptFinal, task.id);
+        if (!confirm(`确认删除「${title}」？本地图片、视频、缩略图和任务记录都会删除。`)) return;
+        deleteTaskButton.disabled = true;
+        deleteTaskButton.textContent = "删除中...";
+        const response = await apiFetch(`/api/tasks/${encodeURIComponent(task.id)}`, { method: "DELETE" });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          deleteTaskButton.disabled = false;
+          deleteTaskButton.textContent = data.error === "task_active_cancel_first" ? "先取消任务" : "删除失败";
+          return;
+        }
+        window.location.href = "index.html#history";
+      });
+
+      mediaGallery.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-media-index]");
+        if (!button) return;
+        const item = currentMedia[Number(button.dataset.mediaIndex)];
+        if (!item) return;
+        mediaGallery.querySelectorAll(".media-thumb").forEach((thumb) => thumb.classList.toggle("is-active", thumb === button));
+        setPrimaryMedia(item);
+      });
+
+      loadTask();
+    </script>
+  </body>
+</html>

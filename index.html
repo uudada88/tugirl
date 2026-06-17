@@ -1,0 +1,2829 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>AI Creative Studio</title>
+    <style>
+      :root {
+        --bg: #fff0f7;
+        --bg-soft: #ffe3ee;
+        --surface: #ffffff;
+        --surface-2: #fff6fa;
+        --ink: #3a1b2e;
+        --muted: #8a5b76;
+        --dim: #b083a0;
+        --line: rgba(60, 20, 50, 0.12);
+        --line-strong: rgba(60, 20, 50, 0.2);
+        --accent: #e23a8b;
+        --accent-2: #a855f7;
+        --accent-dark: #b51768;
+        --glow: rgba(232, 121, 199, 0.3);
+        --shadow: 0 22px 58px rgba(120, 34, 92, 0.16);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 18% 0%, rgba(168, 85, 247, 0.16), transparent 32%),
+          radial-gradient(circle at 82% 12%, rgba(226, 58, 139, 0.18), transparent 30%),
+          linear-gradient(180deg, var(--bg), #fff8fb 44%, #fff);
+        font-family:
+          Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      img {
+        display: block;
+        max-width: 100%;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      h1,
+      h2,
+      p {
+        margin-top: 0;
+      }
+
+      .app {
+        width: min(1180px, 100%);
+        margin: 0 auto;
+        padding: 18px 16px 92px;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        align-items: center;
+        margin: -18px -16px 14px;
+        padding: 14px 16px 10px;
+        background: rgba(255, 240, 247, 0.86);
+        backdrop-filter: blur(18px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+      }
+
+      .brand {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-width: 0;
+      }
+
+      .brand-mark {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #ffb547, #ff7a59 45%, var(--accent));
+        color: #fff;
+        font-weight: 950;
+        box-shadow: 0 10px 28px rgba(226, 58, 139, 0.24);
+      }
+
+      .brand strong,
+      .brand span {
+        display: block;
+      }
+
+      .brand strong {
+        overflow: hidden;
+        font-size: 16px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+
+      .brand span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .top-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex: 0 0 auto;
+      }
+
+      .pill-link {
+        display: inline-grid;
+        place-items: center;
+        min-height: 34px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.7);
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 900;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 18px;
+        align-items: end;
+        margin-bottom: 16px;
+      }
+
+      h1 {
+        margin-bottom: 7px;
+        font-size: 34px;
+        line-height: 1.08;
+        letter-spacing: 0;
+      }
+
+      .hero p {
+        max-width: 620px;
+        margin-bottom: 0;
+        color: var(--muted);
+        line-height: 1.65;
+      }
+
+      .balance {
+        min-width: 168px;
+        padding: 12px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.75);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.64);
+        box-shadow: var(--shadow);
+      }
+
+      .balance span,
+      .balance strong {
+        display: block;
+      }
+
+      .balance span {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .balance strong {
+        margin-top: 4px;
+        font-size: 22px;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 14px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .tabs::-webkit-scrollbar {
+        display: none;
+      }
+
+      .app-picker {
+        display: none;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .app-picker.is-visible {
+        display: grid;
+      }
+
+      .app-nav {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .app-nav button {
+        min-height: 36px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.78);
+        color: var(--ink);
+        padding: 0 14px;
+        white-space: nowrap;
+        font-weight: 950;
+      }
+
+      .app-nav button.is-active {
+        border-color: transparent;
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .app-description {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.55;
+      }
+
+      .tab {
+        flex: 0 0 auto;
+        min-height: 40px;
+        padding: 0 15px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.68);
+        color: var(--muted);
+        font-weight: 900;
+      }
+
+      .tab.is-active {
+        border-color: transparent;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: #fff;
+        box-shadow: 0 12px 28px rgba(226, 58, 139, 0.26);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(340px, 0.86fr) minmax(420px, 1.14fr);
+        gap: 16px;
+        align-items: start;
+      }
+
+      .panel,
+      .result-panel,
+      .history-panel {
+        border: 1px solid rgba(255, 255, 255, 0.78);
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.82);
+        box-shadow: var(--shadow);
+      }
+
+      .panel {
+        padding: 18px;
+      }
+
+      .panel h2,
+      .history-head h2 {
+        margin: 0;
+        font-size: 21px;
+        letter-spacing: 0;
+      }
+
+      .form-stack {
+        display: grid;
+        gap: 13px;
+        margin-top: 15px;
+      }
+
+      label {
+        display: grid;
+        gap: 7px;
+      }
+
+      label span {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 900;
+      }
+
+      .label-row {
+        display: flex;
+        justify-content: flex-start;
+        gap: 10px;
+        align-items: center;
+      }
+
+      textarea,
+      input,
+      select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.78);
+        color: var(--ink);
+        padding: 12px 13px;
+        outline: none;
+      }
+
+      textarea:focus,
+      input:focus,
+      select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px rgba(226, 58, 139, 0.12);
+      }
+
+      textarea {
+        min-height: 146px;
+        resize: vertical;
+      }
+
+      .prompt-template {
+        width: 130px;
+        min-height: 32px;
+        padding: 0 26px 0 10px;
+        border-color: rgba(226, 58, 139, 0.34);
+        background: rgba(226, 58, 139, 0.08);
+        color: var(--accent);
+        font-size: 13px;
+        font-weight: 950;
+      }
+
+      .prompt-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .prompt-action-buttons {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        min-width: 0;
+      }
+
+      .ai-button {
+        min-height: 34px;
+        padding: 0 12px;
+        border: 1px solid rgba(226, 58, 139, 0.32);
+        border-radius: 999px;
+        background: rgba(226, 58, 139, 0.09);
+        color: var(--accent);
+        font-size: 13px;
+        font-weight: 950;
+      }
+
+      .ai-button.is-working {
+        color: #fff;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        border-color: transparent;
+        animation: pulseButton 0.9s infinite alternate;
+      }
+
+      @keyframes pulseButton {
+        from {
+          box-shadow: 0 0 0 0 rgba(226, 58, 139, 0.24);
+        }
+        to {
+          box-shadow: 0 0 0 6px rgba(226, 58, 139, 0);
+        }
+      }
+
+      .history-prompt-select {
+        width: 138px;
+        min-height: 34px;
+        padding: 0 26px 0 11px;
+        border-color: rgba(226, 58, 139, 0.28);
+        background: rgba(255, 255, 255, 0.84);
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 950;
+      }
+
+      .upload {
+        display: none;
+        gap: 10px;
+        border: 1px dashed rgba(226, 58, 139, 0.34);
+        border-radius: 18px;
+        background: rgba(255, 246, 250, 0.92);
+        padding: 12px;
+      }
+
+      .upload.is-visible {
+        display: grid;
+      }
+
+      .upload strong {
+        display: block;
+        margin-bottom: 5px;
+      }
+
+      .upload p {
+        margin-bottom: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .upload-preview {
+        display: none;
+        grid-template-columns: 96px minmax(0, 1fr);
+        gap: 12px;
+        align-items: center;
+        width: 100%;
+        padding: 12px;
+        text-align: left;
+      }
+
+      .upload-preview.is-visible {
+        display: grid;
+      }
+
+      .upload-preview img {
+        width: 96px;
+        height: 96px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.72);
+        object-fit: contain;
+      }
+
+      .upload input {
+        display: none;
+      }
+
+      .upload-tabs {
+        display: flex;
+        width: fit-content;
+        border: 1px solid rgba(226, 58, 139, 0.22);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.76);
+        padding: 3px;
+      }
+
+      .upload-tab {
+        min-height: 30px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--muted);
+        padding: 0 13px;
+        font-size: 13px;
+        font-weight: 950;
+      }
+
+      .upload-tab.is-active {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .upload-slots {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .upload-slots.is-single {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .upload-slots.is-single .upload-slot {
+        display: grid;
+        grid-template-columns: 72px minmax(0, 1fr);
+        column-gap: 12px;
+        align-items: center;
+        min-height: 92px;
+        padding: 10px;
+      }
+
+      .upload-slots.is-single .upload-slot img,
+      .upload-slots.is-single .upload-slot video,
+      .upload-slots.is-single .upload-slot .upload-slot-preview {
+        grid-row: 1 / span 2;
+        width: 72px;
+        height: 72px;
+        aspect-ratio: auto;
+      }
+
+      .upload-slots.is-single .upload-slot strong {
+        margin-top: 0;
+        align-self: end;
+      }
+
+      .upload-slots.is-single .upload-slot small {
+        align-self: start;
+      }
+
+      .upload-slot {
+        min-height: 134px;
+        border: 1px solid rgba(226, 58, 139, 0.2);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.72);
+        padding: 9px;
+        text-align: left;
+      }
+
+      .upload-slot img,
+      .upload-slot video {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        border-radius: 12px;
+        background: #f4e8f0;
+        object-fit: cover;
+      }
+
+      .upload-slot-preview {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        border-radius: 12px;
+        background: #f4e8f0;
+        color: var(--muted);
+        font-size: 22px;
+        font-weight: 950;
+      }
+
+      .upload-slot strong,
+      .upload-slot small {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .upload-slot strong {
+        margin-top: 8px;
+        margin-bottom: 2px;
+      }
+
+      .upload-slot small {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 850;
+      }
+
+      .control-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        align-items: end;
+      }
+
+      #style-select {
+        align-self: end;
+        min-height: 47px;
+      }
+
+      .advanced-toggle,
+      .secondary {
+        min-height: 38px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.74);
+        color: var(--ink);
+        font-weight: 900;
+      }
+
+      .advanced-panel {
+        display: none;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: rgba(255, 246, 250, 0.9);
+      }
+
+      .advanced-panel.is-open {
+        display: grid;
+      }
+
+      .primary {
+        position: relative;
+        min-height: 48px;
+        overflow: hidden;
+        border: 0;
+        border-radius: 16px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: #fff;
+        font-weight: 950;
+        box-shadow: 0 16px 34px rgba(226, 58, 139, 0.26);
+      }
+
+      .primary::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: translateX(-110%);
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      }
+
+      .primary.is-generating::after {
+        animation: buttonSweep 1s infinite;
+      }
+
+      @keyframes buttonSweep {
+        to {
+          transform: translateX(110%);
+        }
+      }
+
+      .result-panel {
+        overflow: hidden;
+      }
+
+      .result-stage {
+        position: relative;
+        min-height: 500px;
+        background: #190b22;
+      }
+
+      .result-stage img,
+      .result-stage video {
+        width: 100%;
+        height: 500px;
+        object-fit: contain;
+        transition:
+          filter 0.35s ease,
+          opacity 0.35s ease,
+          transform 0.35s ease;
+      }
+
+      .result-placeholder {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        display: grid;
+        place-items: center;
+        background: #ece7ee;
+        color: #7b6175;
+        font-size: 22px;
+        font-weight: 950;
+      }
+
+      .result-placeholder.hidden {
+        display: none;
+      }
+
+      .result-stage.is-generating img,
+      .result-stage.is-generating video {
+        filter: blur(8px) saturate(0.86);
+        opacity: 0.62;
+        transform: scale(1.02);
+      }
+
+      .result-stage .hidden {
+        display: none;
+      }
+
+      .result-stage.is-generating::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.3) 45%, transparent 70%);
+        animation: stageSweep 1.2s infinite;
+      }
+
+      @keyframes stageSweep {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(100%);
+        }
+      }
+
+      .preview-nav {
+        position: absolute;
+        top: 50%;
+        z-index: 3;
+        display: grid;
+        place-items: center;
+        width: 54px;
+        height: 88px;
+        transform: translateY(-50%);
+        border: 0;
+        border-radius: 999px;
+        background: rgba(20, 8, 31, 0.32);
+        color: #ff704f;
+        font-size: 58px;
+        font-weight: 500;
+        line-height: 1;
+        backdrop-filter: blur(8px);
+      }
+
+      .preview-nav:hover {
+        background: rgba(20, 8, 31, 0.48);
+      }
+
+      .preview-nav:disabled {
+        opacity: 0.28;
+        cursor: default;
+      }
+
+      .preview-nav.is-prev {
+        left: 16px;
+      }
+
+      .preview-nav.is-next {
+        right: 16px;
+      }
+
+      .video-play-button {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        z-index: 4;
+        display: grid;
+        place-items: center;
+        width: 108px;
+        height: 108px;
+        transform: translate(-50%, -50%);
+        border: 0;
+        border-radius: 999px;
+        background: rgba(226, 58, 139, 0.9);
+        color: #fff;
+        font-size: 52px;
+        line-height: 1;
+        box-shadow: 0 20px 48px rgba(55, 18, 42, 0.24);
+      }
+
+      .video-play-button.hidden {
+        display: none;
+      }
+
+      .status-chip {
+        position: absolute;
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 950;
+      }
+
+      .status-chip {
+        left: 14px;
+        top: 14px;
+        background: rgba(20, 8, 31, 0.72);
+        color: #fff;
+        backdrop-filter: blur(10px);
+      }
+
+      .result-footer {
+        display: grid;
+        gap: 12px;
+        padding: 16px;
+      }
+
+      .result-title {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: start;
+      }
+
+      .result-title strong,
+      .result-title small {
+        display: block;
+      }
+
+      .result-title small,
+      .history-card small {
+        margin-top: 3px;
+        color: var(--muted);
+      }
+
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .secondary {
+        padding: 0 13px;
+        font-size: 13px;
+      }
+
+      .secondary.is-danger {
+        border-color: rgba(185, 28, 28, 0.18);
+        color: #b91c1c;
+        background: rgba(255, 241, 242, 0.92);
+      }
+
+      .task-time {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 850;
+      }
+
+      .result-gallery,
+      .detail-gallery {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .result-gallery:empty,
+      .detail-gallery:empty {
+        display: none;
+      }
+
+      .result-gallery img,
+      .result-gallery video,
+      .detail-gallery img,
+      .detail-gallery video {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        border-radius: 12px;
+        object-fit: contain;
+        background: rgba(25, 11, 34, 0.92);
+      }
+
+      .media-thumb {
+        display: block;
+        width: 100%;
+        border: 0;
+        padding: 0;
+        border-radius: 12px;
+        background: transparent;
+      }
+
+      .media-thumb.is-active {
+        outline: 3px solid rgba(226, 58, 139, 0.78);
+        outline-offset: 2px;
+      }
+
+      .history-panel {
+        margin-top: 18px;
+        padding: 16px;
+      }
+
+      .task-panel {
+        margin-top: 18px;
+        padding: 14px 16px;
+      }
+
+      .task-panel h2 {
+        margin: 0 0 10px;
+        font-size: 24px;
+      }
+
+      .task-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .task-list-empty {
+        margin: 0;
+        color: var(--muted);
+        font-weight: 850;
+      }
+
+      .task-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        width: 100%;
+        min-height: 54px;
+        border: 1px solid rgba(226, 58, 139, 0.16);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.72);
+        color: var(--ink);
+        padding: 10px 12px;
+        text-align: left;
+      }
+
+      .task-row strong,
+      .task-row small {
+        display: block;
+      }
+
+      .task-row small {
+        color: var(--muted);
+      }
+
+      .task-row.is-active {
+        border-color: rgba(226, 58, 139, 0.44);
+        background: rgba(255, 246, 250, 0.96);
+      }
+
+      .history-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .history-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .history-card {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.72);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.76);
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .history-card img,
+      .history-card video {
+        width: 100%;
+        aspect-ratio: 3 / 4;
+        object-fit: cover;
+        pointer-events: none;
+      }
+
+      .history-card div {
+        padding: 10px;
+      }
+
+      .history-card strong,
+      .history-card small {
+        display: block;
+      }
+
+      .history-status {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        min-height: 26px;
+        padding: 0 9px;
+        border-radius: 999px;
+        background: rgba(20, 8, 31, 0.72);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 950;
+        line-height: 26px;
+      }
+
+      .history-delete {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 2;
+        min-height: 26px;
+        border: 0;
+        border-radius: 999px;
+        padding: 0 9px;
+        background: rgba(255, 241, 242, 0.94);
+        color: #b91c1c;
+        font-size: 12px;
+        font-weight: 950;
+      }
+
+      .history-card.is-failed .history-status {
+        background: rgba(185, 28, 28, 0.82);
+      }
+
+      .history-card.is-active-task .history-status {
+        background: rgba(168, 85, 247, 0.86);
+      }
+
+      .history-detail {
+        display: none;
+        margin-top: 12px;
+        padding: 14px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: rgba(255, 246, 250, 0.92);
+      }
+
+      .history-detail.is-visible {
+        display: grid;
+        gap: 12px;
+      }
+
+      .history-detail h3 {
+        margin: 0;
+      }
+
+      .history-detail p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.55;
+      }
+
+      .history-detail code {
+        word-break: break-all;
+      }
+
+      .mobile-nav {
+        position: fixed;
+        right: 12px;
+        bottom: 12px;
+        left: 12px;
+        z-index: 20;
+        display: none;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        padding: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.78);
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.86);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(18px);
+      }
+
+      .access-gate {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: none;
+        place-items: center;
+        padding: 18px;
+        background: rgba(48, 16, 40, 0.42);
+        backdrop-filter: blur(18px);
+      }
+
+      .access-gate.is-visible {
+        display: grid;
+      }
+
+      .prompt-tip-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        display: none;
+        place-items: center;
+        padding: 18px;
+        background: rgba(48, 16, 40, 0.42);
+        backdrop-filter: blur(18px);
+      }
+
+      .prompt-tip-modal.is-visible {
+        display: grid;
+      }
+
+      .access-card {
+        width: min(420px, 100%);
+        padding: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.72);
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: var(--shadow);
+      }
+
+      .access-card h2 {
+        margin: 0 0 8px;
+      }
+
+      .access-card p {
+        margin: 0 0 14px;
+        color: var(--muted);
+      }
+
+      .prompt-tip-card {
+        width: min(430px, 100%);
+        padding: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.72);
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.96);
+        box-shadow: var(--shadow);
+      }
+
+      .prompt-tip-card h2 {
+        margin: 0 0 8px;
+        font-size: 20px;
+      }
+
+      .prompt-tip-card p {
+        margin: 0 0 16px;
+        color: var(--muted);
+        line-height: 1.65;
+      }
+
+      .prompt-tip-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .access-card input {
+        width: 100%;
+        min-height: 44px;
+        margin-bottom: 10px;
+      }
+
+      .mobile-nav a {
+        display: grid;
+        place-items: center;
+        min-height: 38px;
+        border-radius: 16px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 950;
+      }
+
+      .mobile-nav a:first-child {
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: #fff;
+      }
+
+      @media (max-width: 980px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        .history-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .hero {
+          grid-template-columns: 1fr;
+        }
+
+        .balance {
+          display: none;
+        }
+      }
+
+      @media (max-width: 680px) {
+        .app {
+          padding: 16px 12px 92px;
+        }
+
+        .topbar {
+          margin: -16px -12px 14px;
+          padding: 12px;
+        }
+
+        .pill-link.is-doc {
+          display: none;
+        }
+
+        h1 {
+          font-size: 30px;
+        }
+
+        .panel,
+        .result-panel,
+        .history-panel {
+          border-radius: 20px;
+        }
+
+        .control-grid,
+        .advanced-panel,
+        .upload-slots,
+        .history-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .upload-slots.is-single .upload-slot {
+          grid-template-columns: 64px minmax(0, 1fr);
+          min-height: 84px;
+        }
+
+        .upload-slots.is-single .upload-slot img,
+        .upload-slots.is-single .upload-slot .upload-slot-preview {
+          width: 64px;
+          height: 64px;
+        }
+
+        .result-gallery,
+        .detail-gallery {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .result-stage,
+        .result-stage img,
+        .result-stage video {
+          min-height: 360px;
+          height: 360px;
+        }
+
+        .mobile-nav {
+          display: grid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="access-gate" id="access-gate" aria-modal="true">
+      <div class="access-card">
+        <h2>访问验证</h2>
+        <p>请输入创作台访问码。</p>
+        <input id="access-key-input" type="password" autocomplete="current-password" />
+        <button class="primary" id="access-login-button" type="button">进入创作台</button>
+        <p id="access-error"></p>
+      </div>
+    </section>
+
+    <section class="prompt-tip-modal" id="prompt-tip-modal" aria-modal="true" role="dialog">
+      <div class="prompt-tip-card">
+        <h2>AI 修正提示词</h2>
+        <p>请修改AI生成的内容，编辑后更加精准。</p>
+        <div class="prompt-tip-actions">
+          <button class="secondary" id="prompt-tip-confirm" type="button">确定</button>
+          <button class="primary" id="prompt-tip-never" type="button">不再提示</button>
+        </div>
+      </div>
+    </section>
+
+    <main class="app">
+      <header class="topbar">
+        <a class="brand" href="#">
+          <span class="brand-mark">AI</span>
+          <span>
+            <strong>柚姬 AI 创作</strong>
+            <span>Image & Video Studio</span>
+          </span>
+        </a>
+        <nav class="top-actions">
+          <a class="pill-link" href="#history">历史</a>
+          <a class="pill-link is-doc" href="admin.html">后台</a>
+        </nav>
+      </header>
+
+      <section class="hero">
+        <div>
+          <h1>创作台</h1>
+          <p id="mode-subtitle">输入提示词，快速生成图片方案。</p>
+        </div>
+        <aside class="balance">
+          <span>今日创作额度</span>
+          <strong>128</strong>
+        </aside>
+      </section>
+
+      <div class="tabs" id="mode-tabs" role="tablist" aria-label="生成模式">
+        <button class="tab is-active" type="button" data-mode="text-image">文生图</button>
+        <button class="tab" type="button" data-mode="image-image">图生图</button>
+        <button class="tab" type="button" data-mode="text-video">文生视频</button>
+        <button class="tab" type="button" data-mode="image-video">图生视频</button>
+        <button class="tab" type="button" data-mode="apps">应用</button>
+      </div>
+
+      <section class="app-picker" id="app-picker">
+        <nav class="app-nav" id="app-nav" aria-label="应用选择"></nav>
+        <p class="app-description" id="app-description"></p>
+      </section>
+
+      <section class="layout">
+        <article class="panel">
+          <h2 id="form-title">文生图</h2>
+          <div class="form-stack">
+            <label>
+              <div class="label-row">
+                <select class="prompt-template" id="prompt-template-select" aria-label="提示词模板">
+                  <option value="">提示词模板</option>
+                </select>
+              </div>
+              <textarea id="prompt">未来感玻璃温室，傍晚暖光，精致室内植物，电影感构图</textarea>
+            </label>
+            <div class="upload" id="upload-box">
+              <div class="upload-tabs" id="upload-tabs" role="tablist" aria-label="上传模式">
+                <button class="upload-tab is-active" type="button" data-upload-mode="single">单图</button>
+                <button class="upload-tab" type="button" data-upload-mode="multi">多图</button>
+              </div>
+              <div class="upload-slots is-single" id="upload-slots">
+                <button class="upload-slot" type="button" data-upload-slot="main">
+                  <div class="upload-slot-preview">+</div>
+                  <strong>主图</strong>
+                  <small>必填</small>
+                  <input data-upload-input="main" type="file" accept="image/png,image/jpeg,image/webp" />
+                </button>
+                <button class="upload-slot" type="button" data-upload-slot="reference">
+                  <div class="upload-slot-preview">+</div>
+                  <strong>参考图</strong>
+                  <small>可选</small>
+                  <input data-upload-input="reference" type="file" accept="image/png,image/jpeg,image/webp" />
+                </button>
+                <button class="upload-slot" type="button" data-upload-slot="background">
+                  <div class="upload-slot-preview">+</div>
+                  <strong>背景图</strong>
+                  <small>可选</small>
+                  <input data-upload-input="background" type="file" accept="image/png,image/jpeg,image/webp" />
+                </button>
+                <button class="upload-slot" type="button" data-upload-slot="mask">
+                  <div class="upload-slot-preview">+</div>
+                  <strong>遮罩图</strong>
+                  <small>可选</small>
+                  <input data-upload-input="mask" type="file" accept="image/png,image/jpeg,image/webp" />
+                </button>
+              </div>
+              <div>
+                <button class="secondary" id="clear-upload-button" type="button">清除图片</button>
+              </div>
+            </div>
+            <div class="control-grid">
+              <label>
+                <span>比例</span>
+                <select id="aspect-ratio-select">
+                  <option>1:1</option>
+                  <option>4:3</option>
+                  <option>16:9</option>
+                  <option>9:16</option>
+                </select>
+              </label>
+              <select id="style-select" aria-label="风格">
+                <option value="">风格</option>
+                <option value="CG">CG</option>
+                <option value="动漫">动漫</option>
+                <option value="写实">写实</option>
+                <option value="电影">电影</option>
+              </select>
+            </div>
+            <div class="prompt-actions">
+              <div class="prompt-action-buttons">
+                <button class="ai-button" id="refine-prompt-button" type="button">AI 修正提示词</button>
+                <button class="ai-button hidden" id="restore-prompt-button" type="button">还原提示词</button>
+              </div>
+              <select class="history-prompt-select" id="history-prompt-select" aria-label="历史提示词">
+                <option value="">历史提示词</option>
+              </select>
+            </div>
+            <button class="advanced-toggle" id="advanced-toggle" type="button" aria-expanded="false">高级设置</button>
+            <div class="advanced-panel" id="advanced-panel">
+              <label>
+                <span>负向提示词</span>
+                <input id="negative-prompt" value="低清晰度、变形、文字、水印" />
+              </label>
+              <label>
+                <span>风格强度</span>
+                <input type="range" value="58" />
+              </label>
+              <label>
+                <span>Seed</span>
+                <input value="random" />
+              </label>
+            </div>
+            <button class="primary" id="generate-button" type="button">生成图片</button>
+          </div>
+        </article>
+
+        <article class="result-panel">
+          <div class="result-stage" id="result-stage">
+            <div class="result-placeholder" id="result-placeholder">请添加任务</div>
+            <img id="result-image" class="hidden" alt="生成结果预览" />
+            <video id="result-video" class="hidden" controls playsinline muted></video>
+            <button class="video-play-button hidden" id="video-play-button" type="button" aria-label="播放视频">▶</button>
+            <button class="preview-nav is-prev" id="preview-prev-button" type="button" aria-label="上一个作品">&lt;</button>
+            <button class="preview-nav is-next" id="preview-next-button" type="button" aria-label="下一个作品">&gt;</button>
+            <span class="status-chip" id="status-chip">已就绪</span>
+          </div>
+          <div class="result-footer">
+            <div class="result-title">
+              <div>
+                <strong id="result-title">玻璃温室视觉方案</strong>
+                <small id="result-meta">文生图 · 1:1 · seed random</small>
+              </div>
+              <small id="result-time">刚刚</small>
+            </div>
+            <div class="result-gallery" id="result-gallery"></div>
+            <div class="actions">
+              <button class="secondary" id="download-result-button" type="button">下载</button>
+              <button class="secondary" id="copy-params-button" type="button">复制参数</button>
+              <button class="secondary" id="rerun-button" type="button">再次生成</button>
+              <button class="secondary" id="open-original-button" type="button">查看原图</button>
+              <button class="secondary is-danger hidden" id="cancel-task-button" type="button">取消任务</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="task-panel panel" id="task-panel">
+        <h2>任务列表</h2>
+        <div class="task-list" id="task-list"></div>
+      </section>
+
+      <section class="history-panel" id="history">
+        <div class="history-head">
+          <h2>历史记录</h2>
+          <button class="secondary" id="refresh-history-button" type="button">刷新</button>
+        </div>
+        <div class="history-grid" id="history-grid"></div>
+        <article class="history-detail" id="history-detail"></article>
+      </section>
+    </main>
+
+    <nav class="mobile-nav">
+      <a href="#">创作</a>
+      <a href="#history">历史</a>
+      <a href="admin.html">后台</a>
+      <a href="#">我的</a>
+    </nav>
+
+    <script>
+      let modes = {
+        "text-image": {
+          label: "文生图",
+          subtitle: "输入提示词，快速生成图片方案。",
+          button: "生成图片",
+          prompt: "未来感玻璃温室，傍晚暖光，精致室内植物，电影感构图",
+          image: "assets/text-to-image.jpg",
+          title: "玻璃温室视觉方案",
+          meta: "文生图 · 1:1 · seed random",
+          outputType: "image",
+          upload: false
+        },
+        "image-image": {
+          label: "图生图",
+          subtitle: "上传参考图，用提示词控制重绘方向。",
+          button: "生成图片",
+          prompt: "保留人物姿态，改成高级赛博朋克棚拍风格，质感清晰",
+          image: "assets/image-to-image.jpg",
+          title: "人物写真风格重绘",
+          meta: "图生图 · 16:9 · strength 58",
+          outputType: "image",
+          upload: true
+        },
+        "text-video": {
+          label: "文生视频",
+          subtitle: "描述镜头、运动和节奏，生成视频方案。",
+          button: "生成视频",
+          prompt: "雨夜霓虹街道，无人车从镜头前驶过，低角度跟拍",
+          image: "assets/text-to-video.jpg",
+          title: "雨夜城市镜头",
+          meta: "文生视频 · 16:9 · 5s",
+          outputType: "video",
+          upload: false
+        },
+        "image-video": {
+          label: "图生视频",
+          subtitle: "上传首帧或参考图，再生成动态效果。",
+          button: "生成视频",
+          prompt: "让画面主体轻轻运动，镜头缓慢推进，保持真实材质",
+          image: "assets/image-to-video.jpg",
+          title: "纸鸟起飞动效",
+          meta: "图生视频 · 16:9 · 5s",
+          outputType: "video",
+          upload: true
+        }
+      };
+
+      const modeTabs = document.querySelector("#mode-tabs");
+      let tabs = document.querySelectorAll(".tab");
+      const appPicker = document.querySelector("#app-picker");
+      const appNav = document.querySelector("#app-nav");
+      const appDescription = document.querySelector("#app-description");
+      const subtitle = document.querySelector("#mode-subtitle");
+      const formTitle = document.querySelector("#form-title");
+      const promptInput = document.querySelector("#prompt");
+      const promptTemplateSelect = document.querySelector("#prompt-template-select");
+      const refinePromptButton = document.querySelector("#refine-prompt-button");
+      const restorePromptButton = document.querySelector("#restore-prompt-button");
+      const historyPromptSelect = document.querySelector("#history-prompt-select");
+      const styleSelect = document.querySelector("#style-select");
+      const aspectRatioSelect = document.querySelector("#aspect-ratio-select");
+      const negativePromptInput = document.querySelector("#negative-prompt");
+      const advancedToggle = document.querySelector("#advanced-toggle");
+      const advancedPanel = document.querySelector("#advanced-panel");
+      const uploadBox = document.querySelector("#upload-box");
+      const uploadTabs = document.querySelector("#upload-tabs");
+      const uploadSlotsElement = document.querySelector("#upload-slots");
+      const clearUploadButton = document.querySelector("#clear-upload-button");
+      const generateButton = document.querySelector("#generate-button");
+      const downloadResultButton = document.querySelector("#download-result-button");
+      const copyParamsButton = document.querySelector("#copy-params-button");
+      const rerunButton = document.querySelector("#rerun-button");
+      const openOriginalButton = document.querySelector("#open-original-button");
+      const resultStage = document.querySelector("#result-stage");
+      const resultImage = document.querySelector("#result-image");
+      const resultVideo = document.querySelector("#result-video");
+      const videoPlayButton = document.querySelector("#video-play-button");
+      const previewPrevButton = document.querySelector("#preview-prev-button");
+      const previewNextButton = document.querySelector("#preview-next-button");
+      const resultPlaceholder = document.querySelector("#result-placeholder");
+      const statusChip = document.querySelector("#status-chip");
+      const resultTitle = document.querySelector("#result-title");
+      const resultMeta = document.querySelector("#result-meta");
+      const resultTime = document.querySelector("#result-time");
+      const resultGallery = document.querySelector("#result-gallery");
+      const cancelTaskButton = document.querySelector("#cancel-task-button");
+      const taskList = document.querySelector("#task-list");
+      const historyGrid = document.querySelector("#history-grid");
+      const historyDetail = document.querySelector("#history-detail");
+      const refreshHistoryButton = document.querySelector("#refresh-history-button");
+      const accessGate = document.querySelector("#access-gate");
+      const accessKeyInput = document.querySelector("#access-key-input");
+      const accessLoginButton = document.querySelector("#access-login-button");
+      const accessError = document.querySelector("#access-error");
+      const promptTipModal = document.querySelector("#prompt-tip-modal");
+      const promptTipConfirm = document.querySelector("#prompt-tip-confirm");
+      const promptTipNever = document.querySelector("#prompt-tip-never");
+      const promptTipStorageKey = "acs-hide-prompt-refine-tip";
+      let activeMode = "text-image";
+      let isGenerating = false;
+      let isRefiningPrompt = false;
+      let promptBeforeRefine = "";
+      let uploadMode = "single";
+      let selectedUploadFiles = {};
+      let selectedUploadPreviewUrls = {};
+      let currentTaskId = "";
+      let previewedTaskId = "";
+      let lastResultUrl = "";
+      let previewVideoUrl = "";
+      let previewVideoMimeType = "";
+      let lastResultTask = null;
+      let lastResultMedia = [];
+      let previewItems = [];
+      let previewIndex = -1;
+      let currentTaskStartedAt = 0;
+      let elapsedTimer = null;
+      let historyTasks = [];
+      let accessToken = localStorage.getItem("acs-public-token") || "";
+      let activeTabKey = "text-image";
+      let publicApps = [];
+      let selectedPublicApp = null;
+
+      let promptTemplates = {
+        "text-image": [
+          {
+            name: "可爱小狗",
+            prompt:
+              "一只可爱的金毛幼犬坐在柔软的浅色毛毯上，圆润明亮的眼睛，蓬松干净的毛发，微微歪头看向镜头，背景是温暖自然光的居家客厅，浅景深，柔和色调，温馨治愈，高级宠物摄影，真实毛发细节，高清质感"
+          },
+          {
+            name: "高端产品海报",
+            prompt:
+              "一瓶高端护肤精华放置在湿润石材台面上，透明玻璃瓶身，精致金属瓶盖，背景有柔和水雾与植物阴影，冷暖光交织，商业广告构图，干净高级，产品边缘清晰，真实反射，极致细节"
+          },
+          {
+            name: "未来城市夜景",
+            prompt:
+              "未来感城市天际线，雨后街道反射霓虹灯光，高楼玻璃幕墙，低角度广角镜头，街面有轻微雾气和车灯光轨，电影感构图，冷暖色调对比，写实光影，细节丰富"
+          }
+        ],
+        "image-image": [
+          {
+            name: "给人物换背景",
+            prompt:
+              "保留人物主体、姿态、服装和面部特征不变，将背景替换为高级城市夜景露台，远处有柔和灯光和玻璃建筑，人物边缘自然融合，光线方向匹配，背景虚化，真实摄影质感"
+          },
+          {
+            name: "产品图换场景",
+            prompt:
+              "保留产品外观、比例和标识不变，将产品放置在干净高级的商业摄影场景中，石材台面，柔和侧光，轻微反射，背景极简，突出产品质感和细节"
+          },
+          {
+            name: "老照片修复增强",
+            prompt:
+              "保留原图人物身份和构图，修复模糊、噪点和划痕，提升清晰度和肤色自然度，补充真实细节，保持照片年代感，不过度美化"
+          }
+        ],
+        "text-video": [
+          {
+            name: "雨夜城市镜头",
+            prompt:
+              "雨夜霓虹城市街道，一辆无人车从镜头前缓慢驶过，低角度跟拍，地面有水面反射，车灯扫过镜头，轻微运动模糊，电影级光影，节奏稳定，5 秒视频"
+          },
+          {
+            name: "产品旋转展示",
+            prompt:
+              "高端产品在深色背景中缓慢旋转，柔和轮廓光勾勒边缘，镜头轻微推进，产品反射真实，画面干净高级，商业广告视频质感，5 秒循环"
+          },
+          {
+            name: "花朵绽放",
+            prompt:
+              "一朵白色花朵在清晨光线中缓慢绽放，背景有柔和绿色虚化，花瓣细节清晰，露珠反光自然，镜头稳定，温柔治愈氛围，5 秒视频"
+          }
+        ],
+        "image-video": [
+          {
+            name: "让人物动起来",
+            prompt:
+              "保留上传图片中的人物外观和构图，让人物轻微转头、眨眼，头发和衣服有自然微动，背景保持稳定，动作幅度小，真实自然，镜头不大幅移动"
+          },
+          {
+            name: "静物微动",
+            prompt:
+              "保留上传图片主体不变，让画面中的光影轻微流动，背景有微弱景深变化，主体边缘稳定，整体像高级广告短片，动作克制自然"
+          },
+          {
+            name: "给场景加镜头推进",
+            prompt:
+              "基于上传图片生成缓慢镜头推进效果，主体保持清晰，背景轻微视差，光线自然变化，画面稳定，不改变主体结构和身份"
+          }
+        ]
+      };
+
+      let styles = [
+        { styleKey: "", label: "风格", promptPrefix: "" },
+        { styleKey: "CG", label: "CG", promptPrefix: "CG风格" },
+        { styleKey: "anime", label: "动漫", promptPrefix: "动漫风格" },
+        { styleKey: "realistic", label: "写实", promptPrefix: "写实风格" },
+        { styleKey: "cinematic", label: "电影", promptPrefix: "电影风格" }
+      ];
+
+      const uploadSlots = [
+        { key: "main", label: "主图", hint: "必填" },
+        { key: "reference", label: "参考图", hint: "可选" },
+        { key: "background", label: "背景图", hint: "可选" },
+        { key: "mask", label: "遮罩图", hint: "可选" }
+      ];
+
+      function renderStyles() {
+        styleSelect.innerHTML = "";
+        styles.forEach((style) => {
+          const option = document.createElement("option");
+          option.value = style.styleKey;
+          option.textContent = style.styleKey ? style.label : "风格";
+          option.dataset.promptPrefix = style.promptPrefix || "";
+          styleSelect.append(option);
+        });
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      async function apiFetch(path, options = {}) {
+        const headers = {
+          ...(accessToken ? { "x-studio-token": accessToken } : {}),
+          ...(options.headers || {})
+        };
+        const response = await fetch(path, { ...options, headers });
+        if (response.status === 401) {
+          accessGate.classList.add("is-visible");
+        }
+        return response;
+      }
+
+      async function ensureAccess() {
+        const response = await apiFetch("/api/access/status", { cache: "no-store" });
+        const data = await response.json().catch(() => ({}));
+        if (data.required && !data.authenticated) accessGate.classList.add("is-visible");
+        else accessGate.classList.remove("is-visible");
+      }
+
+      function modeLabel(modeKey) {
+        if (lastResultTask?.params?.publicAppName && lastResultTask.modeKey === modeKey) return lastResultTask.params.publicAppName;
+        return modes[modeKey]?.label || modeKey;
+      }
+
+      function isActiveTask(status) {
+        return ["created", "validating", "submitted", "queued", "running", "downloading"].includes(status);
+      }
+
+      function taskImage(task) {
+        return task.media?.[0]?.thumbnail_url || task.outputUrl || task.media?.[0]?.public_url || modes[task.modeKey]?.image || "assets/text-to-image.jpg";
+      }
+
+      function taskPreviewMime(task) {
+        return task.media?.[0]?.thumbnail_url ? "" : task.media?.[0]?.mime_type || "";
+      }
+
+      function isVideoUrl(url = "", mimeType = "") {
+        return /^video\//i.test(mimeType) || /\.(mp4|webm|mov)(?:$|\?)/i.test(url);
+      }
+
+      function mediaElement(url, mimeType, alt, className = "", options = {}) {
+        if (isVideoUrl(url, mimeType)) {
+          const controls = options.controls === false ? "" : " controls";
+          const previewClass = options.controls === false ? " video-preview" : "";
+          const poster = options.poster ? ` poster="${escapeHtml(options.poster)}"` : "";
+          return `<video class="${className}${previewClass}" src="${escapeHtml(url)}"${poster}${controls} playsinline preload="metadata"></video>`;
+        }
+        return `<img class="${className}" src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" />`;
+      }
+
+      function showResultPlaceholder(text = "正在加载") {
+        resultPlaceholder.textContent = text;
+        resultPlaceholder.classList.remove("hidden");
+        resultImage.classList.add("hidden");
+        resultVideo.pause();
+        resultVideo.classList.add("hidden");
+        videoPlayButton.classList.add("hidden");
+        previewVideoUrl = "";
+        previewVideoMimeType = "";
+      }
+
+      function hideResultPlaceholder() {
+        resultPlaceholder.classList.add("hidden");
+      }
+
+      function showResultMedia(url, mimeType = "", options = {}) {
+        if (!url) {
+          showResultPlaceholder(options.placeholderText || "请添加任务");
+          return;
+        }
+        if (options.loadingText) showResultPlaceholder(options.loadingText);
+        previewVideoUrl = options.videoUrl || "";
+        previewVideoMimeType = options.videoMimeType || "";
+        videoPlayButton.classList.add("hidden");
+        if (isVideoUrl(url, mimeType)) {
+          previewVideoUrl = "";
+          previewVideoMimeType = "";
+          videoPlayButton.classList.add("hidden");
+          resultImage.classList.add("hidden");
+          resultVideo.classList.remove("hidden");
+          if (options.poster) resultVideo.poster = options.poster;
+          else resultVideo.removeAttribute("poster");
+          resultVideo.onloadedmetadata = () => hideResultPlaceholder();
+          if (resultVideo.currentSrc !== new URL(url, window.location.href).href && resultVideo.getAttribute("src") !== url) {
+            resultVideo.src = url;
+            resultVideo.load();
+          } else {
+            hideResultPlaceholder();
+          }
+          if (options.poster) hideResultPlaceholder();
+        } else {
+          resultVideo.pause();
+          resultVideo.removeAttribute("src");
+          resultVideo.removeAttribute("poster");
+          resultVideo.load();
+          resultVideo.classList.add("hidden");
+          resultImage.onload = () => {
+            hideResultPlaceholder();
+            resultImage.classList.remove("hidden");
+            videoPlayButton.classList.toggle("hidden", !previewVideoUrl);
+          };
+          resultImage.onerror = () => showResultPlaceholder("加载失败");
+          resultImage.classList.add("hidden");
+          resultImage.src = url;
+        }
+      }
+
+      function shortTime(value) {
+        if (!value) return "";
+        return String(value).replace("T", " ").slice(5, 16);
+      }
+
+      function formatDuration(seconds) {
+        const total = Math.max(0, Number(seconds || 0));
+        const minutes = Math.floor(total / 60);
+        const secs = total % 60;
+        if (minutes >= 60) {
+          const hours = Math.floor(minutes / 60);
+          const rest = minutes % 60;
+          return `${hours}小时${rest}分`;
+        }
+        if (minutes > 0) return `${minutes}分${String(secs).padStart(2, "0")}秒`;
+        return `${secs}秒`;
+      }
+
+      function titleFromPrompt(prompt, fallback = "作品") {
+        const text = String(prompt || "").replace(/\s+/g, "").trim();
+        return Array.from(text || fallback).slice(0, 10).join("");
+      }
+
+      function clearPromptRestore() {
+        promptBeforeRefine = "";
+        restorePromptButton.classList.add("hidden");
+        restorePromptButton.title = "";
+      }
+
+      function setPromptRestore(value) {
+        promptBeforeRefine = value;
+        restorePromptButton.classList.toggle("hidden", !value);
+        restorePromptButton.title = value ? `修正前：${value}` : "";
+      }
+
+      function taskPromptRestoreValue(task) {
+        const beforeRefine = String(task?.params?.promptBeforeRefine || "").trim();
+        const finalPrompt = String(task?.promptFinal || "").trim();
+        return beforeRefine && beforeRefine !== finalPrompt ? beforeRefine : "";
+      }
+
+      function historyPromptItems() {
+        const seen = new Set();
+        const items = [];
+        for (const task of historyTasks) {
+          const prompt = String(task.promptFinal || task.promptOriginal || "").trim();
+          if (!prompt || seen.has(prompt)) continue;
+          seen.add(prompt);
+          items.push({
+            id: task.id,
+            label: titleFromPrompt(prompt, "历史提示词"),
+            prompt,
+            beforeRefine: taskPromptRestoreValue(task)
+          });
+          if (items.length >= 10) break;
+        }
+        return items;
+      }
+
+      function renderHistoryPromptSelect() {
+        const items = historyPromptItems();
+        historyPromptSelect.innerHTML = '<option value="">历史提示词</option>';
+        items.forEach((item) => {
+          const option = document.createElement("option");
+          option.value = item.id;
+          option.textContent = item.label;
+          option.dataset.prompt = item.prompt;
+          option.dataset.beforeRefine = item.beforeRefine;
+          historyPromptSelect.append(option);
+        });
+        historyPromptSelect.disabled = items.length === 0;
+      }
+
+      function formatBytes(bytes) {
+        const value = Number(bytes || 0);
+        if (value >= 1024 * 1024) return `${(value / 1024 / 1024).toFixed(2)} MB`;
+        if (value >= 1024) return `${(value / 1024).toFixed(1)} KB`;
+        return `${value} B`;
+      }
+
+      function clearUploadPreview() {
+        Object.values(selectedUploadPreviewUrls).forEach((url) => URL.revokeObjectURL(url));
+        selectedUploadFiles = {};
+        selectedUploadPreviewUrls = {};
+        renderUploadSlots();
+      }
+
+      function currentUploadType() {
+        if (activeTabKey === "apps" && selectedPublicApp?.uploadType === "video") return "video";
+        return "image";
+      }
+
+      function uploadAcceptForType(type) {
+        return type === "video" ? "video/mp4,video/webm,video/quicktime" : "image/png,image/jpeg,image/webp";
+      }
+
+      function uploadSlotsForCurrentType() {
+        const type = currentUploadType();
+        if (type === "video") {
+          return [{ key: "main", label: "视频", hint: "必填" }];
+        }
+        return uploadMode === "single" ? uploadSlots.slice(0, 1) : uploadSlots;
+      }
+
+      function renderUploadSlots() {
+        const uploadType = currentUploadType();
+        const visibleSlots = uploadSlotsForCurrentType();
+        const effectiveUploadMode = uploadType === "video" ? "single" : uploadMode;
+        uploadSlotsElement.classList.toggle("is-single", effectiveUploadMode === "single");
+        uploadTabs.style.display = uploadType === "video" ? "none" : "";
+        uploadTabs.querySelectorAll("[data-upload-mode]").forEach((tab) => {
+          tab.classList.toggle("is-active", tab.dataset.uploadMode === effectiveUploadMode);
+        });
+        uploadSlotsElement.innerHTML = visibleSlots
+          .map((slot) => {
+            const file = selectedUploadFiles[slot.key];
+            const previewUrl = selectedUploadPreviewUrls[slot.key];
+            const preview = previewUrl
+              ? uploadType === "video"
+                ? `<video src="${escapeHtml(previewUrl)}" muted playsinline preload="metadata"></video>`
+                : `<img src="${escapeHtml(previewUrl)}" alt="${escapeHtml(slot.label)}预览" />`
+              : `<div class="upload-slot-preview">+</div>`;
+            return `
+              <button class="upload-slot" type="button" data-upload-slot="${slot.key}">
+                ${preview}
+                <strong>${escapeHtml(slot.label)}</strong>
+                <small>${file ? `${escapeHtml(file.name)} · ${escapeHtml(formatBytes(file.size))}` : escapeHtml(slot.hint)}</small>
+                <input data-upload-input="${slot.key}" type="file" accept="${escapeHtml(uploadAcceptForType(uploadType))}" />
+              </button>
+            `;
+          })
+          .join("");
+      }
+
+      function setUploadSlotFile(slotKey, file) {
+        if (selectedUploadPreviewUrls[slotKey]) URL.revokeObjectURL(selectedUploadPreviewUrls[slotKey]);
+        if (!file) {
+          delete selectedUploadFiles[slotKey];
+          delete selectedUploadPreviewUrls[slotKey];
+        } else {
+          selectedUploadFiles[slotKey] = file;
+          selectedUploadPreviewUrls[slotKey] = URL.createObjectURL(file);
+        }
+        renderUploadSlots();
+      }
+
+      function setUploadMode(nextMode) {
+        uploadMode = nextMode === "multi" ? "multi" : "single";
+        renderUploadSlots();
+      }
+
+      function parseServerTime(value) {
+        if (!value) return 0;
+        const date = new Date(`${String(value).replace(" ", "T")}Z`);
+        return Number.isNaN(date.getTime()) ? 0 : date.getTime();
+      }
+
+      function taskElapsedSeconds(task) {
+        if (typeof task.elapsedSeconds === "number") return task.elapsedSeconds;
+        const start = parseServerTime(task.createdAt);
+        const end = parseServerTime(task.finishedAt) || Date.now();
+        return start ? Math.max(0, Math.round((end - start) / 1000)) : 0;
+      }
+
+      function taskDurationText(task) {
+        const seconds = task.durationSeconds ?? (task.finishedAt ? taskElapsedSeconds(task) : null);
+        if (seconds === null || seconds === undefined) return `已用时 ${formatDuration(taskElapsedSeconds(task))}`;
+        if (task.status === "succeeded") return `完成用时 ${formatDuration(seconds)}`;
+        if (task.status === "failed") return `运行 ${formatDuration(seconds)}`;
+        if (task.status === "cancelled") return `取消前运行 ${formatDuration(seconds)}`;
+        return `已用时 ${formatDuration(seconds)}`;
+      }
+
+      function previewUrlForTask(task) {
+        if (isActiveTask(task.status) && !task.outputUrl && !task.media?.length) return "";
+        const firstMedia = task.media?.[0] || {};
+        return firstMedia.thumbnail_url || firstMedia.public_url || task.outputUrl || modes[task.modeKey]?.image || "assets/text-to-image.jpg";
+      }
+
+      function previewMimeForTask(task) {
+        return task.media?.[0]?.thumbnail_url ? "" : task.media?.[0]?.mime_type || "";
+      }
+
+      function originalUrlForTask(task, fallback = "") {
+        return task.outputUrl || task.media?.[0]?.public_url || fallback;
+      }
+
+      function previewVideoOptions(mediaItem = {}, originalUrl = "") {
+        if (!mediaItem.thumbnail_url || !isVideoUrl(originalUrl || mediaItem.public_url, mediaItem.mime_type)) return {};
+        return {
+          videoUrl: originalUrl || mediaItem.public_url,
+          videoMimeType: mediaItem.mime_type || "video/mp4"
+        };
+      }
+
+      function previewPosterForTask(task) {
+        return task.media?.[0]?.thumbnail_url || modes[task.modeKey]?.image || "";
+      }
+
+      function downloadUrlFor(url) {
+        if (!url) return "";
+        try {
+          const nextUrl = new URL(url, window.location.origin);
+          if (nextUrl.origin === window.location.origin) nextUrl.searchParams.set("download", "1");
+          return nextUrl.toString();
+        } catch {
+          return url;
+        }
+      }
+
+      function taskTitle(task) {
+        return titleFromPrompt(task.promptFinal || task.promptOriginal, task.params?.publicAppName || task.id);
+      }
+
+      function rebuildPreviewItems(preferredTaskId = "") {
+        const previousId = preferredTaskId || previewItems[previewIndex]?.id || currentTaskId || "";
+        const seen = new Set();
+        previewItems = historyTasks
+          .filter((task) => {
+            if (seen.has(task.id)) return false;
+            seen.add(task.id);
+            return true;
+          })
+          .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+        previewIndex = previewItems.findIndex((task) => task.id === previousId);
+        if (previewIndex < 0) previewIndex = previewItems.length ? 0 : -1;
+      }
+
+      function renderPreviewFromTask(task) {
+        if (!task) return;
+        const mode = modes[task.modeKey] || {};
+        const media = task.media || [];
+        const firstMedia = media[0] || {};
+        const outputUrl = previewUrlForTask(task);
+        const originalUrl = originalUrlForTask(task, outputUrl);
+        showResultMedia(outputUrl, previewMimeForTask(task), {
+          poster: previewPosterForTask(task),
+          loadingText: outputUrl ? "正在加载" : "",
+          placeholderText: isActiveTask(task.status) ? statusText(task.status) : "请添加任务",
+          ...previewVideoOptions(firstMedia, originalUrl)
+        });
+        renderResultGallery(media);
+        lastResultUrl = originalUrl;
+        lastResultTask = task;
+        lastResultMedia = media;
+        previewedTaskId = task.id;
+        resultTitle.textContent = taskTitle(task);
+        resultMeta.textContent = `${modeLabel(task.modeKey)} · ${statusText(task.status)} · ${taskDurationText(task)}${task.upstreamRequestId ? ` · ${task.upstreamRequestId}` : ""}`;
+        resultTime.textContent = taskDurationText(task);
+        statusChip.textContent = statusText(task.status);
+        resultStage.classList.toggle("is-generating", isActiveTask(task.status));
+        cancelTaskButton.classList.toggle("hidden", !isActiveTask(task.status));
+        generateButton.textContent = mode.button || generateButton.textContent;
+      }
+
+      function renderPreviewCarousel() {
+        previewPrevButton.disabled = previewIndex <= 0;
+        previewNextButton.disabled = previewIndex < 0 || previewIndex >= previewItems.length - 1;
+        renderPreviewFromTask(previewItems[previewIndex]);
+      }
+
+      function shiftPreview(delta) {
+        if (!previewItems.length) return;
+        const nextIndex = Math.min(Math.max(previewIndex + delta, 0), previewItems.length - 1);
+        if (nextIndex === previewIndex) return;
+        previewIndex = nextIndex;
+        renderPreviewCarousel();
+      }
+
+      function renderActiveTasks() {
+        const activeTasks = historyTasks.filter((task) => isActiveTask(task.status));
+        if (!activeTasks.length) {
+          taskList.innerHTML = '<p class="task-list-empty">当前无任务</p>';
+          return;
+        }
+        taskList.innerHTML = activeTasks
+          .map((task) => `
+            <button class="task-row ${previewItems[previewIndex]?.id === task.id ? "is-active" : ""}" type="button" data-active-task-id="${escapeHtml(task.id)}">
+              <span>
+                <strong>${escapeHtml(modeLabel(task.modeKey))} · ${escapeHtml(statusText(task.status))}</strong>
+                <small>${escapeHtml(taskDurationText(task))}${task.upstreamRequestId ? ` · ${escapeHtml(task.upstreamRequestId)}` : ""}</small>
+              </span>
+              <small>${escapeHtml(shortTime(task.createdAt))}</small>
+            </button>
+          `)
+          .join("");
+      }
+
+      function startElapsedTimer(mode) {
+        window.clearInterval(elapsedTimer);
+        currentTaskStartedAt = Date.now();
+        elapsedTimer = window.setInterval(() => {
+          if (!isGenerating || !currentTaskStartedAt) return;
+          if (previewedTaskId && currentTaskId && previewedTaskId !== currentTaskId) return;
+          const elapsed = Math.round((Date.now() - currentTaskStartedAt) / 1000);
+          const label = mode.outputType === "video" && elapsed > 90 ? "视频生成较慢" : "正在生成";
+          resultTime.textContent = `${label} · 已用时 ${formatDuration(elapsed)}`;
+        }, 1000);
+      }
+
+      function stopElapsedTimer() {
+        window.clearInterval(elapsedTimer);
+        elapsedTimer = null;
+        currentTaskStartedAt = 0;
+      }
+
+      function renderResultGallery(media = []) {
+        resultGallery.innerHTML = media.length > 1
+          ? media
+              .filter((item) => item.public_url)
+              .map((item, index) => `
+                <button class="media-thumb ${index === 0 ? "is-active" : ""}" type="button" data-result-media-index="${index}">
+                  ${mediaElement(item.thumbnail_url || item.public_url, item.thumbnail_url ? "" : item.mime_type, "生成结果", "", { controls: false, poster: item.thumbnail_url || "" })}
+                </button>
+              `)
+              .join("")
+          : "";
+      }
+
+      function bindTabs() {
+        tabs.forEach((tab) => {
+          tab.addEventListener("click", () => {
+            if (isGenerating) return;
+            if (tab.dataset.mode === "apps") applyAppsTab();
+            else applyMode(tab.dataset.mode);
+          });
+        });
+      }
+
+      function renderModeTabs() {
+        modeTabs.innerHTML = Object.entries(modes)
+          .map(([modeKey, mode]) => `<button class="tab ${modeKey === activeTabKey ? "is-active" : ""}" type="button" data-mode="${modeKey}">${mode.label}</button>`)
+          .join("") + `<button class="tab ${activeTabKey === "apps" ? "is-active" : ""}" type="button" data-mode="apps">应用</button>`;
+        tabs = document.querySelectorAll(".tab");
+        bindTabs();
+      }
+
+      function renderPublicApps() {
+        appNav.innerHTML = publicApps.length
+          ? publicApps.map((app) => `<button class="${selectedPublicApp?.generateId === app.generateId ? "is-active" : ""}" type="button" data-public-app="${escapeHtml(app.generateId)}">${escapeHtml(app.name)}</button>`).join("")
+          : '<button type="button" disabled>暂无应用</button>';
+        appDescription.textContent = publicApps.length ? "" : "后台上架应用后会显示在这里。";
+      }
+
+      function selectPublicApp(generateId) {
+        selectedPublicApp = publicApps.find((app) => app.generateId === generateId) || publicApps[0] || null;
+        renderPublicApps();
+        if (!selectedPublicApp) return;
+        applyMode(selectedPublicApp.suggestedMode || "text-image", { fromApp: true });
+        formTitle.textContent = selectedPublicApp.description || selectedPublicApp.name;
+        subtitle.textContent = selectedPublicApp.description || selectedPublicApp.name;
+        resultTitle.textContent = titleFromPrompt(promptInput.value, selectedPublicApp.name);
+        resultMeta.textContent = selectedPublicApp.doc || selectedPublicApp.description || "请选择参数并添加任务";
+      }
+
+      function applyAppsTab() {
+        activeTabKey = "apps";
+        tabs.forEach((tab) => tab.classList.toggle("is-active", tab.dataset.mode === "apps"));
+        appPicker.classList.add("is-visible");
+        if (!selectedPublicApp && publicApps.length) selectedPublicApp = publicApps[0];
+        renderPublicApps();
+        if (selectedPublicApp) selectPublicApp(selectedPublicApp.generateId);
+        else {
+          formTitle.textContent = "应用";
+          subtitle.textContent = "后台上架应用后可在这里选择。";
+          promptInput.value = "";
+          clearPromptRestore();
+          uploadBox.classList.remove("is-visible");
+          generateButton.textContent = "生成";
+        }
+      }
+
+      function renderPromptTemplates(modeKey) {
+        const templates = promptTemplates[modeKey] || [];
+        promptTemplateSelect.innerHTML = '<option value="">提示词模板</option>';
+        templates.forEach((template, index) => {
+          const option = document.createElement("option");
+          option.value = String(index);
+          option.textContent = template.name;
+          promptTemplateSelect.append(option);
+        });
+      }
+
+      function shouldShowPromptTip() {
+        return localStorage.getItem(promptTipStorageKey) !== "1";
+      }
+
+      function openPromptTip() {
+        promptTipModal.classList.add("is-visible");
+      }
+
+      function closePromptTip() {
+        promptTipModal.classList.remove("is-visible");
+      }
+
+      function handleRefinePromptClick() {
+        if (isRefiningPrompt) return;
+        if (shouldShowPromptTip()) {
+          openPromptTip();
+          return;
+        }
+        refinePrompt();
+      }
+
+      function applyMode(modeKey, options = {}) {
+        const mode = modes[modeKey];
+        if (!mode) return;
+        activeMode = modeKey;
+        if (!options.fromApp) {
+          activeTabKey = modeKey;
+          selectedPublicApp = null;
+          appPicker.classList.remove("is-visible");
+        } else {
+          activeTabKey = "apps";
+          appPicker.classList.add("is-visible");
+        }
+        tabs.forEach((tab) => tab.classList.toggle("is-active", tab.dataset.mode === activeTabKey));
+        subtitle.textContent = mode.subtitle;
+        formTitle.textContent = mode.label;
+        promptInput.value = mode.prompt;
+        clearPromptRestore();
+        renderPromptTemplates(modeKey);
+        promptTemplateSelect.value = "";
+        historyPromptSelect.value = "";
+        styleSelect.value = "";
+        aspectRatioSelect.value = "1:1";
+        generateButton.textContent = mode.button;
+        uploadBox.classList.toggle("is-visible", mode.upload);
+        setUploadMode("single");
+        clearUploadPreview();
+        showResultPlaceholder("请添加任务");
+        renderResultGallery();
+        resultTitle.textContent = titleFromPrompt(promptInput.value, mode.label);
+        resultMeta.textContent = "请选择生成模式并添加任务";
+        resultTime.textContent = "";
+        lastResultUrl = "";
+        lastResultTask = null;
+        lastResultMedia = [];
+        previewIndex = -1;
+        statusChip.textContent = "已就绪";
+      }
+
+      async function refinePrompt() {
+        if (isRefiningPrompt) return;
+        const originalText = promptInput.value.trim();
+        if (!originalText) {
+          refinePromptButton.textContent = "请输入提示词";
+          window.setTimeout(() => {
+            refinePromptButton.textContent = "AI 修正提示词";
+          }, 1200);
+          return;
+        }
+
+        isRefiningPrompt = true;
+        refinePromptButton.classList.add("is-working");
+        refinePromptButton.textContent = "修正中...";
+
+        try {
+          const selectedStyle = styleSelect.selectedOptions[0];
+          const mode = modes[activeMode] || {};
+          const response = await apiFetch("/api/prompts/refine", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              modeKey: activeMode,
+              modeLabel: mode.label,
+              styleKey: styleSelect.value,
+              styleLabel: selectedStyle?.textContent || "",
+              stylePrompt: selectedStyle?.dataset.promptPrefix || "",
+              prompt: originalText,
+              negativePrompt: negativePromptInput.value.trim()
+            })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.refinedPrompt) throw new Error(data.error || "prompt_refine_failed");
+          setPromptRestore(originalText);
+          promptInput.value = data.refinedPrompt;
+          historyPromptSelect.value = "";
+          promptInput.focus();
+          promptInput.setSelectionRange(promptInput.value.length, promptInput.value.length);
+        } catch {
+          refinePromptButton.textContent = "修正失败";
+          window.setTimeout(() => {
+            refinePromptButton.textContent = "AI 修正提示词";
+          }, 1300);
+        } finally {
+          refinePromptButton.classList.remove("is-working");
+          if (refinePromptButton.textContent !== "修正失败") refinePromptButton.textContent = "AI 修正提示词";
+          isRefiningPrompt = false;
+        }
+      }
+
+      function renderHistory() {
+        if (!historyTasks.length) {
+          historyGrid.innerHTML = "";
+          historyDetail.classList.remove("is-visible");
+          historyDetail.innerHTML = "";
+          renderHistoryPromptSelect();
+          return;
+        }
+        renderHistoryPromptSelect();
+        historyGrid.innerHTML = historyTasks
+          .map((task) => {
+            const failedClass = task.status === "failed" ? " is-failed" : "";
+            const activeClass = isActiveTask(task.status) ? " is-active-task" : "";
+            const title = taskTitle(task);
+            const preview = taskImage(task);
+            const firstMedia = task.media?.[0] || {};
+            const meta = `${modeLabel(task.modeKey)} · ${statusText(task.status)} · ${taskDurationText(task)} · ${shortTime(task.createdAt)}`;
+            return `
+              <article class="history-card${failedClass}${activeClass}" tabindex="0" data-task-id="${escapeHtml(task.id)}">
+                <span class="history-status">${escapeHtml(statusText(task.status))}</span>
+                ${isActiveTask(task.status) ? "" : `<button class="history-delete" type="button" data-delete-task="${escapeHtml(task.id)}">删除</button>`}
+                ${mediaElement(preview, taskPreviewMime(task), title, "", { controls: false, poster: firstMedia.thumbnail_url || "" })}
+                <div><strong>${escapeHtml(title)}</strong><small>${escapeHtml(meta)}</small></div>
+              </article>
+            `;
+          })
+          .join("");
+      }
+
+      function renderHistoryDetail(task) {
+        if (!task) return;
+        const media = task.media || [];
+        const gallery = media.length > 1
+          ? media.map((item) => mediaElement(item.thumbnail_url || item.public_url, item.thumbnail_url ? "" : item.mime_type, "任务结果", "", { controls: false, poster: item.thumbnail_url || "" })).join("")
+          : "";
+        const canRetry = ["failed", "succeeded"].includes(task.status);
+        const canCancel = isActiveTask(task.status);
+        historyDetail.innerHTML = `
+          <h3>${escapeHtml(modeLabel(task.modeKey))} · ${escapeHtml(statusText(task.status))}</h3>
+          <p><code>${escapeHtml(task.id)}</code>${task.upstreamRequestId ? ` · 上游 <code>${escapeHtml(task.upstreamRequestId)}</code>` : ""}</p>
+          <p>${escapeHtml(taskDurationText(task))}${task.status === "queued" ? " · 上游或本地队列等待中" : ""}</p>
+          <p>${escapeHtml(task.errorMessage || task.promptFinal || task.promptOriginal || "")}</p>
+          <div class="detail-gallery">${gallery}</div>
+          <div class="actions">
+            <a class="secondary" href="task.html?id=${encodeURIComponent(task.id)}">打开详情页</a>
+            ${canRetry ? `<button class="secondary" type="button" data-retry-task="${escapeHtml(task.id)}">重试</button>` : ""}
+            ${canCancel ? `<button class="secondary is-danger" type="button" data-cancel-task="${escapeHtml(task.id)}">取消任务</button>` : ""}
+            ${canCancel ? "" : `<button class="secondary is-danger" type="button" data-delete-task="${escapeHtml(task.id)}">删除作品</button>`}
+            <button class="secondary" type="button" data-copy-task="${escapeHtml(task.id)}">复制任务 ID</button>
+          </div>
+        `;
+        historyDetail.classList.add("is-visible");
+      }
+
+      async function deleteTaskFromHistory(taskId, button) {
+        if (!taskId) return;
+        const task = historyTasks.find((item) => item.id === taskId);
+        const title = task ? taskTitle(task) : taskId;
+        if (!confirm(`确认删除「${title}」？本地图片、视频、缩略图和任务记录都会删除。`)) return;
+        if (button) {
+          button.disabled = true;
+          button.textContent = "删除中...";
+        }
+        const response = await apiFetch(`/api/tasks/${encodeURIComponent(taskId)}`, { method: "DELETE" });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          if (button) {
+            button.disabled = false;
+            button.textContent = data.error === "task_active_cancel_first" ? "先取消任务" : "删除失败";
+          }
+          return;
+        }
+        historyTasks = historyTasks.filter((item) => item.id !== taskId);
+        if (previewedTaskId === taskId || currentTaskId === taskId) {
+          previewedTaskId = "";
+          currentTaskId = "";
+          lastResultTask = null;
+        }
+        rebuildPreviewItems();
+        renderActiveTasks();
+        renderHistory();
+        historyDetail.classList.remove("is-visible");
+        historyDetail.innerHTML = "";
+        if (previewItems.length) renderPreviewCarousel();
+        else showResultPlaceholder("请添加任务");
+      }
+
+      async function loadHistory() {
+        const response = await apiFetch("/api/history", { cache: "no-store" });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !Array.isArray(data.tasks)) return;
+        historyTasks = data.tasks;
+        rebuildPreviewItems();
+        renderActiveTasks();
+        renderHistory();
+        if (previewIndex >= 0 && !isGenerating) renderPreviewCarousel();
+      }
+
+      function finishGenerating(mode) {
+        generateButton.classList.remove("is-generating");
+        generateButton.textContent = mode.button;
+        resultStage.classList.remove("is-generating");
+        cancelTaskButton.classList.add("hidden");
+        currentTaskId = "";
+        stopElapsedTimer();
+        isGenerating = false;
+      }
+
+      function statusText(status) {
+        return (
+          {
+            created: "准备中",
+            validating: "准备中",
+            submitted: "已提交",
+            queued: "排队中",
+            running: "生成中",
+            downloading: "保存中",
+            succeeded: "已完成",
+            failed: "生成失败",
+            cancelled: "已取消"
+          }[status] || "生成中"
+        );
+      }
+
+      async function pollTask(taskId, mode) {
+        for (let attempt = 0; attempt < 420; attempt += 1) {
+          await new Promise((resolve) => window.setTimeout(resolve, attempt === 0 ? 1200 : 3000));
+          const response = await apiFetch(`/api/tasks/${taskId}`, { cache: "no-store" });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.task) throw new Error(data.error || "task_failed");
+          const task = data.task;
+          const existingTask = historyTasks.find((item) => item.id === task.id);
+          task.media = data.media || existingTask?.media || [];
+          historyTasks = [task, ...historyTasks.filter((item) => item.id !== task.id)];
+          rebuildPreviewItems(previewedTaskId || task.id);
+          renderActiveTasks();
+          const isPreviewingPolledTask = previewedTaskId === task.id;
+          if (isPreviewingPolledTask) statusChip.textContent = statusText(data.task.status);
+          const lastEvent = data.events?.[data.events.length - 1]?.message || "";
+          const slowNote = attempt > 20 && isActiveTask(data.task.status)
+            ? mode.outputType === "video" ? " · 视频生成较慢" : " · 上游排队中"
+            : "";
+          const elapsedText = taskDurationText(task);
+          if (isPreviewingPolledTask) {
+            resultTime.textContent = elapsedText;
+            resultMeta.textContent = data.task.upstreamRequestId
+              ? `${mode.label} · ${statusText(data.task.status)} · ${elapsedText}${slowNote} · ${data.task.upstreamRequestId}`
+              : `${mode.label} · ${statusText(data.task.status)} · ${elapsedText}${lastEvent ? ` · ${lastEvent}` : ""}`;
+          }
+
+          if (data.task.status === "succeeded") {
+            const outputUrl = data.task.outputUrl || data.media?.[0]?.public_url || mode.image;
+            const firstMedia = data.media?.[0] || {};
+            const previewUrl = firstMedia.thumbnail_url || outputUrl;
+            data.task.media = data.media || [];
+            if (isPreviewingPolledTask) {
+            showResultMedia(previewUrl, firstMedia.thumbnail_url ? "" : firstMedia.mime_type || "", {
+              poster: firstMedia.thumbnail_url || "",
+              loadingText: "正在加载",
+              ...previewVideoOptions(firstMedia, outputUrl)
+            });
+              renderResultGallery(data.media || []);
+              lastResultUrl = outputUrl;
+              lastResultTask = data.task;
+              lastResultMedia = data.media || [];
+            }
+            historyTasks = [data.task, ...historyTasks.filter((task) => task.id !== data.task.id)];
+            rebuildPreviewItems(isPreviewingPolledTask ? data.task.id : previewedTaskId);
+            if (isPreviewingPolledTask) {
+              resultTitle.textContent = taskTitle(data.task);
+              resultMeta.textContent = `${mode.label} · 真实生成 · ${taskDurationText(data.task)}`;
+              resultTime.textContent = taskDurationText(data.task);
+              statusChip.textContent = "已完成";
+            }
+            await loadHistory().catch(() => {});
+            rebuildPreviewItems(isPreviewingPolledTask ? data.task.id : previewedTaskId);
+            renderActiveTasks();
+            renderHistory();
+            if (isPreviewingPolledTask) renderPreviewCarousel();
+            finishGenerating(mode);
+            return;
+          }
+
+          if (data.task.status === "failed") {
+            await loadHistory().catch(() => {});
+            rebuildPreviewItems(isPreviewingPolledTask ? data.task.id : previewedTaskId);
+            renderActiveTasks();
+            renderHistory();
+            if (isPreviewingPolledTask) renderPreviewCarousel();
+            throw new Error(data.task.errorMessage || data.task.errorCode || "generation_failed");
+          }
+
+          if (data.task.status === "cancelled") {
+            await loadHistory().catch(() => {});
+            rebuildPreviewItems(isPreviewingPolledTask ? data.task.id : previewedTaskId);
+            renderActiveTasks();
+            renderHistory();
+            if (isPreviewingPolledTask) renderPreviewCarousel();
+            throw new Error("任务已取消");
+          }
+        }
+        throw new Error("poll_timeout");
+      }
+
+      async function generateRealTask(mode) {
+        const uploadType = currentUploadType();
+        if (mode.upload && !selectedUploadFiles.main) throw new Error(uploadType === "video" ? "请先上传视频" : "请先上传主图");
+        const promptBeforeSubmit = promptBeforeRefine || promptInput.value.trim();
+        const form = new FormData();
+        form.set("modeKey", activeMode);
+        form.set("promptOriginal", promptBeforeSubmit);
+        form.set("prompt", promptInput.value.trim());
+        form.set("negativePrompt", negativePromptInput.value.trim());
+        form.set(
+          "params",
+          JSON.stringify({
+            style: styleSelect.value,
+            styleLabel: styleSelect.selectedOptions[0]?.textContent || "",
+            stylePrompt: styleSelect.selectedOptions[0]?.dataset.promptPrefix || "",
+            aspectRatio: aspectRatioSelect.value,
+            promptBeforeRefine,
+            publicAppGenerateId: selectedPublicApp?.generateId || "",
+            publicAppName: selectedPublicApp?.name || "",
+            publicAppDescription: selectedPublicApp?.description || ""
+          })
+        );
+        const submitSlots = uploadSlotsForCurrentType();
+        submitSlots.forEach((slot) => {
+          const file = selectedUploadFiles[slot.key];
+          if (file) form.set(`upload_${slot.key}`, file);
+        });
+
+        const response = await apiFetch("/api/tasks", {
+          method: "POST",
+          body: form
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.task) throw new Error(data.error || "task_create_failed");
+        currentTaskId = data.task.id;
+        historyTasks = [data.task, ...historyTasks.filter((task) => task.id !== data.task.id)];
+        rebuildPreviewItems(data.task.id);
+        renderActiveTasks();
+        renderHistory();
+        renderPreviewCarousel();
+        cancelTaskButton.classList.remove("hidden");
+        resultMeta.textContent = `${mode.label} · ${data.task.id}`;
+        await pollTask(data.task.id, mode);
+      }
+
+      async function generate() {
+        if (isGenerating) return;
+        isGenerating = true;
+        const mode = modes[activeMode];
+        generateButton.classList.add("is-generating");
+        generateButton.textContent = mode.button.includes("视频") ? "生成视频中..." : "生成图片中...";
+        resultStage.classList.add("is-generating");
+        resultTitle.textContent = titleFromPrompt(promptInput.value, mode.label);
+        statusChip.textContent = "生成中";
+        resultTime.textContent = "已用时 0秒";
+        startElapsedTimer(mode);
+
+        try {
+          await generateRealTask(mode);
+        } catch (error) {
+          statusChip.textContent = error.message === "任务已取消" ? "已取消" : "生成失败";
+          resultMeta.textContent = error.message === "GENERATION_CONFIG_MISSING" || error.message === "generation_config_missing"
+            ? `${mode.label} · 请先在后台配置 generateId / appId / 提示词 node_id`
+            : `${mode.label} · ${error.message}`;
+          finishGenerating(mode);
+        }
+      }
+
+      bindTabs();
+      renderUploadSlots();
+
+      promptTemplateSelect.addEventListener("change", () => {
+        if (promptTemplateSelect.value === "") return;
+        const template = promptTemplates[activeMode]?.[Number(promptTemplateSelect.value)];
+        if (template) {
+          promptInput.value = template.prompt;
+          clearPromptRestore();
+          historyPromptSelect.value = "";
+          promptInput.focus();
+          promptInput.setSelectionRange(promptInput.value.length, promptInput.value.length);
+        }
+      });
+
+      restorePromptButton.addEventListener("click", () => {
+        if (!promptBeforeRefine) return;
+        promptInput.value = promptBeforeRefine;
+        promptInput.focus();
+        promptInput.setSelectionRange(promptInput.value.length, promptInput.value.length);
+        clearPromptRestore();
+      });
+
+      promptInput.addEventListener("input", () => {
+        if (!historyPromptSelect.value) return;
+        historyPromptSelect.value = "";
+        clearPromptRestore();
+      });
+
+      historyPromptSelect.addEventListener("change", () => {
+        const selected = historyPromptSelect.selectedOptions[0];
+        if (!selected || !selected.value) return;
+        const prompt = selected.dataset.prompt || "";
+        promptInput.value = prompt;
+        setPromptRestore(selected.dataset.beforeRefine || "");
+        promptInput.focus();
+        promptInput.setSelectionRange(promptInput.value.length, promptInput.value.length);
+      });
+
+      advancedToggle.addEventListener("click", () => {
+        const isOpen = advancedPanel.classList.toggle("is-open");
+        advancedToggle.setAttribute("aria-expanded", String(isOpen));
+        advancedToggle.textContent = isOpen ? "收起高级设置" : "高级设置";
+      });
+
+      uploadTabs.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-upload-mode]");
+        if (!button) return;
+        setUploadMode(button.dataset.uploadMode);
+      });
+
+      appNav.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-public-app]");
+        if (!button || isGenerating) return;
+        selectPublicApp(button.dataset.publicApp);
+      });
+
+      uploadBox.addEventListener("click", (event) => {
+        const slotButton = event.target.closest("[data-upload-slot]");
+        if (!slotButton) return;
+        const input = slotButton.querySelector("[data-upload-input]");
+        if (event.target === input) return;
+        input?.click();
+      });
+      uploadBox.addEventListener("change", (event) => {
+        const input = event.target.closest("[data-upload-input]");
+        if (!input) return;
+        setUploadSlotFile(input.dataset.uploadInput, input.files?.[0] || null);
+      });
+      clearUploadButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        clearUploadPreview();
+      });
+
+      refinePromptButton.addEventListener("click", handleRefinePromptClick);
+      promptTipConfirm.addEventListener("click", () => {
+        closePromptTip();
+        refinePrompt();
+      });
+      promptTipNever.addEventListener("click", () => {
+        localStorage.setItem(promptTipStorageKey, "1");
+        closePromptTip();
+        refinePrompt();
+      });
+      generateButton.addEventListener("click", generate);
+      refreshHistoryButton.addEventListener("click", () => loadHistory().catch(() => {}));
+      cancelTaskButton.addEventListener("click", async () => {
+        const cancelId = previewedTaskId || currentTaskId;
+        if (!cancelId) return;
+        cancelTaskButton.disabled = true;
+        cancelTaskButton.textContent = "取消中...";
+        try {
+          const response = await apiFetch(`/api/tasks/${cancelId}/cancel`, { method: "POST" });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.task) throw new Error(data.error || "cancel_failed");
+          statusChip.textContent = "已取消";
+          resultMeta.textContent = `${modeLabel(data.task.modeKey)} · 已取消 · ${taskDurationText(data.task)}`;
+          resultTime.textContent = taskDurationText(data.task);
+          await loadHistory().catch(() => {});
+        } catch (error) {
+          resultMeta.textContent = `${modeLabel(activeMode)} · ${error.message}`;
+        } finally {
+          cancelTaskButton.disabled = false;
+          cancelTaskButton.textContent = "取消任务";
+          finishGenerating(modes[activeMode]);
+        }
+      });
+      downloadResultButton.addEventListener("click", () => {
+        if (!lastResultUrl) {
+          downloadResultButton.textContent = "暂无文件";
+          window.setTimeout(() => {
+            downloadResultButton.textContent = "下载";
+          }, 1200);
+          return;
+        }
+        const link = document.createElement("a");
+        link.href = downloadUrlFor(lastResultUrl);
+        link.download = lastResultUrl.split("/").pop() || "ai-creative-studio-output";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        downloadResultButton.textContent = "已开始";
+        window.setTimeout(() => {
+          downloadResultButton.textContent = "下载";
+        }, 1200);
+      });
+      openOriginalButton.addEventListener("click", () => {
+        if (!lastResultUrl) return;
+        window.open(lastResultUrl, "_blank", "noopener");
+      });
+      videoPlayButton.addEventListener("click", () => {
+        if (!previewVideoUrl) return;
+        const videoUrl = previewVideoUrl;
+        const videoMimeType = previewVideoMimeType || "video/mp4";
+        showResultMedia(videoUrl, videoMimeType, {
+          loadingText: "正在加载",
+          poster: resultImage.currentSrc || resultImage.src || ""
+        });
+        resultVideo.play().catch(() => {});
+      });
+      copyParamsButton.addEventListener("click", async () => {
+        const payload = {
+          taskId: lastResultTask?.id || currentTaskId || "",
+          mode: activeMode,
+          prompt: promptInput.value.trim(),
+          negativePrompt: negativePromptInput.value.trim(),
+          style: styleSelect.value,
+          aspectRatio: aspectRatioSelect.value,
+          output: lastResultUrl
+        };
+        await navigator.clipboard?.writeText(JSON.stringify(payload, null, 2)).catch(() => {});
+        copyParamsButton.textContent = "已复制";
+        window.setTimeout(() => {
+          copyParamsButton.textContent = "复制参数";
+        }, 1200);
+      });
+      rerunButton.addEventListener("click", () => generate());
+      previewPrevButton.addEventListener("click", () => shiftPreview(-1));
+      previewNextButton.addEventListener("click", () => shiftPreview(1));
+      resultGallery.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-result-media-index]");
+        if (!button) return;
+        const item = lastResultMedia[Number(button.dataset.resultMediaIndex)];
+        if (!item?.public_url) return;
+        resultGallery.querySelectorAll(".media-thumb").forEach((thumb) => thumb.classList.toggle("is-active", thumb === button));
+        lastResultUrl = item.public_url;
+        const previewUrl = item.thumbnail_url || item.public_url;
+        showResultMedia(previewUrl, item.thumbnail_url ? "" : item.mime_type || "", {
+          poster: item.thumbnail_url || "",
+          loadingText: "正在加载",
+          ...previewVideoOptions(item, item.public_url)
+        });
+      });
+      taskList.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-active-task-id]");
+        if (!button) return;
+        const index = previewItems.findIndex((task) => task.id === button.dataset.activeTaskId);
+        if (index < 0) return;
+        previewIndex = index;
+        renderPreviewCarousel();
+        renderActiveTasks();
+      });
+      historyGrid.addEventListener("click", (event) => {
+        const deleteButton = event.target.closest("[data-delete-task]");
+        if (deleteButton) {
+          event.preventDefault();
+          event.stopPropagation();
+          deleteTaskFromHistory(deleteButton.dataset.deleteTask, deleteButton);
+          return;
+        }
+        const card = event.target.closest("[data-task-id]");
+        if (!card) return;
+        window.location.href = `task.html?id=${encodeURIComponent(card.dataset.taskId)}`;
+      });
+      historyGrid.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        const card = event.target.closest("[data-task-id]");
+        if (!card) return;
+        event.preventDefault();
+        window.location.href = `task.html?id=${encodeURIComponent(card.dataset.taskId)}`;
+      });
+      historyDetail.addEventListener("click", async (event) => {
+        const deleteButton = event.target.closest("[data-delete-task]");
+        if (deleteButton) {
+          await deleteTaskFromHistory(deleteButton.dataset.deleteTask, deleteButton);
+          return;
+        }
+        const retryButton = event.target.closest("[data-retry-task]");
+        if (retryButton) {
+          retryButton.textContent = "重试中...";
+          const response = await apiFetch(`/api/tasks/${retryButton.dataset.retryTask}/retry`, { method: "POST" });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.task) {
+            retryButton.textContent = data.error || "重试失败";
+            return;
+          }
+          await loadHistory().catch(() => {});
+          renderHistoryDetail(data.task);
+          return;
+        }
+        const cancelButton = event.target.closest("[data-cancel-task]");
+        if (cancelButton) {
+          cancelButton.textContent = "取消中...";
+          const response = await apiFetch(`/api/tasks/${cancelButton.dataset.cancelTask}/cancel`, { method: "POST" });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.task) {
+            cancelButton.textContent = data.error || "取消失败";
+            return;
+          }
+          await loadHistory().catch(() => {});
+          renderHistoryDetail(data.task);
+          return;
+        }
+        const copyButton = event.target.closest("[data-copy-task]");
+        if (copyButton) {
+          await navigator.clipboard?.writeText(copyButton.dataset.copyTask).catch(() => {});
+          copyButton.textContent = "已复制";
+        }
+      });
+      renderStyles();
+      renderPromptTemplates(activeMode);
+
+      async function loadPublicConfig() {
+        try {
+          const response = await apiFetch("/api/public/config", { cache: "no-store" });
+          if (!response.ok) return;
+          const config = await response.json();
+          const nextModes = {};
+          config.modes.forEach((mode) => {
+            nextModes[mode.modeKey] = mode;
+          });
+          const nextTemplates = {};
+          config.templates.forEach((template) => {
+            if (!nextTemplates[template.modeKey]) nextTemplates[template.modeKey] = [];
+            nextTemplates[template.modeKey].push(template);
+          });
+          if (Object.keys(nextModes).length) modes = nextModes;
+          if (Object.keys(nextTemplates).length) promptTemplates = nextTemplates;
+          if (Array.isArray(config.styles) && config.styles.length) styles = config.styles;
+          publicApps = Array.isArray(config.publicApps) ? config.publicApps : [];
+          selectedPublicApp = publicApps.find((app) => app.generateId === selectedPublicApp?.generateId) || publicApps[0] || null;
+          renderModeTabs();
+          renderPublicApps();
+          renderStyles();
+          if (activeTabKey === "apps") applyAppsTab();
+          else applyMode(modes[activeMode] ? activeMode : Object.keys(modes)[0]);
+        } catch {
+          // Static file preview keeps using built-in defaults.
+        }
+      }
+
+      loadPublicConfig();
+      ensureAccess().catch(() => {});
+      accessLoginButton.addEventListener("click", async () => {
+        accessLoginButton.disabled = true;
+        accessLoginButton.textContent = "验证中...";
+        accessError.textContent = "";
+        try {
+          const response = await fetch("/api/access/login", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ accessKey: accessKeyInput.value })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.token) throw new Error(data.error || "验证失败");
+          accessToken = data.token;
+          localStorage.setItem("acs-public-token", accessToken);
+          accessGate.classList.remove("is-visible");
+          await loadPublicConfig();
+          await loadHistory().catch(() => {});
+        } catch (error) {
+          accessError.textContent = error.message || "验证失败";
+        } finally {
+          accessLoginButton.disabled = false;
+          accessLoginButton.textContent = "进入创作台";
+        }
+      });
+      loadHistory().catch(() => {});
+      window.setInterval(() => loadHistory().catch(() => {}), 30000);
+    </script>
+  </body>
+</html>
