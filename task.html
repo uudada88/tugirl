@@ -233,6 +233,22 @@
         margin-bottom: 10px;
       }
 
+      .remember-access {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin: 0 0 12px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .remember-access input {
+        width: 16px;
+        min-height: 16px;
+        margin: 0;
+      }
+
       @media (max-width: 880px) {
         .layout {
           grid-template-columns: 1fr;
@@ -250,6 +266,7 @@
         <h2>访问验证</h2>
         <p>请输入创作台访问码。</p>
         <input id="access-key-input" type="password" autocomplete="current-password" />
+        <label class="remember-access"><input id="remember-access-key" type="checkbox" />保存访问码</label>
         <button class="primary" id="access-login-button" type="button">进入</button>
         <p id="access-error"></p>
       </div>
@@ -292,6 +309,7 @@
     <script>
       const accessGate = document.querySelector("#access-gate");
       const accessKeyInput = document.querySelector("#access-key-input");
+      const rememberAccessKey = document.querySelector("#remember-access-key");
       const accessLoginButton = document.querySelector("#access-login-button");
       const accessError = document.querySelector("#access-error");
       const taskSubtitle = document.querySelector("#task-subtitle");
@@ -304,6 +322,7 @@
       const copyButton = document.querySelector("#copy-button");
       const deleteTaskButton = document.querySelector("#delete-task-button");
       let accessToken = localStorage.getItem("acs-public-token") || "";
+      const savedAccessKeyStorageKey = "acs-public-access-key";
       let currentPayload = null;
       let currentMedia = [];
       let currentDownloadUrl = "";
@@ -452,7 +471,15 @@
         render(data);
       }
 
-      accessLoginButton.addEventListener("click", async () => {
+      function loadSavedAccessKey() {
+        const savedKey = localStorage.getItem(savedAccessKeyStorageKey) || "";
+        if (!savedKey) return false;
+        accessKeyInput.value = savedKey;
+        rememberAccessKey.checked = true;
+        return true;
+      }
+
+      async function loginWithAccessKey() {
         accessLoginButton.disabled = true;
         accessLoginButton.textContent = "验证中...";
         accessError.textContent = "";
@@ -466,6 +493,8 @@
           if (!response.ok || !data.token) throw new Error(data.error || "验证失败");
           accessToken = data.token;
           localStorage.setItem("acs-public-token", accessToken);
+          if (rememberAccessKey.checked) localStorage.setItem(savedAccessKeyStorageKey, accessKeyInput.value);
+          else localStorage.removeItem(savedAccessKeyStorageKey);
           accessGate.classList.remove("is-visible");
           await loadTask();
         } catch (error) {
@@ -474,7 +503,9 @@
           accessLoginButton.disabled = false;
           accessLoginButton.textContent = "进入";
         }
-      });
+      }
+
+      accessLoginButton.addEventListener("click", loginWithAccessKey);
 
       copyButton.addEventListener("click", async () => {
         if (!currentPayload) return;
@@ -531,7 +562,10 @@
         setPrimaryMedia(item);
       });
 
-      loadTask();
+      const hasSavedAccessKey = loadSavedAccessKey();
+      loadTask().then(() => {
+        if (accessGate.classList.contains("is-visible") && hasSavedAccessKey) loginWithAccessKey();
+      });
     </script>
   </body>
 </html>

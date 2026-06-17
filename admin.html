@@ -438,7 +438,11 @@
             <form id="public-app-form" class="grid">
               <label><span>generateId</span><input name="generateId" /></label>
               <label><span>前台展示</span><select name="publicEnabled"><option value="false">隐藏</option><option value="true">展示</option></select></label>
-              <label><span>排序</span><input name="publicSortOrder" value="0" /></label>
+              <label><span>应用排序</span><input name="publicSortOrder" value="0" /></label>
+              <label><span>上导航</span><select name="navEnabled"><option value="false">不上导航</option><option value="true">上导航</option></select></label>
+              <label><span>导航排序</span><input name="navSortOrder" value="100" /></label>
+              <label><span>导航名称</span><input name="navLabel" placeholder="留空则使用应用名称" /></label>
+              <label><span>AI 修正提示词</span><select name="promptRefineEnabled"><option value="true">启用</option><option value="false">关闭</option></select></label>
               <label><span>说明文字</span><textarea name="publicDescription"></textarea></label>
               <label><span>说明文档</span><textarea name="publicDoc"></textarea></label>
             </form>
@@ -527,7 +531,7 @@
       function formData(formId) {
         const form = document.querySelector(`#${formId}`);
         const data = Object.fromEntries(new FormData(form).entries());
-        ["enabled", "upload", "fallbackEnabled", "includeGenerated", "includeUploads", "publicEnabled"].forEach((key) => {
+        ["enabled", "upload", "fallbackEnabled", "includeGenerated", "includeUploads", "publicEnabled", "navEnabled", "promptRefineEnabled"].forEach((key) => {
           if (key in data) data[key] = data[key] === "true";
         });
         return data;
@@ -848,6 +852,9 @@
           { key: "promptNodeId", label: "提示词 node" },
           { key: "uploadNodeId", label: "上传 node" },
           { key: "publicEnabled", label: "前台" },
+          { key: "navEnabled", label: "导航" },
+          { key: "navSortOrder", label: "导航排序" },
+          { key: "promptRefineEnabled", label: "AI修正" },
           { key: "publicDescription", label: "说明" },
           { key: "adultFlag", label: "敏感" },
           {
@@ -1030,6 +1037,10 @@
           generateId: row.generateId,
           publicEnabled: row.publicEnabled,
           publicSortOrder: row.publicSortOrder || 0,
+          navEnabled: row.navEnabled,
+          navSortOrder: row.navSortOrder || 100,
+          navLabel: row.navLabel || "",
+          promptRefineEnabled: row.promptRefineEnabled !== false,
           publicDescription: row.publicDescription || row.name,
           publicDoc: row.publicDoc || ""
         });

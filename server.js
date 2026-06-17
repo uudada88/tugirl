@@ -25,6 +25,7 @@ const upstreamPassword = process.env.UPSTREAM_PASSWORD || '';
 const publicAccessKey = process.env.PUBLIC_ACCESS_KEY || '';
 const imageTaskConcurrency = Math.max(1, Number(process.env.IMAGE_TASK_CONCURRENCY || 2));
 const videoTaskConcurrency = Math.max(1, Number(process.env.VIDEO_TASK_CONCURRENCY || 1));
+const comfySubmitTimeoutMs = Math.max(30000, Number(process.env.COMFY_SUBMIT_TIMEOUT_MS || 120000));
 const sessions = new Map();
 const publicSessions = new Map();
 const comfyToken = { value: '', expiresAt: 0 };
@@ -138,6 +139,10 @@ db.exec(`
     public_description TEXT NOT NULL DEFAULT '',
     public_doc TEXT NOT NULL DEFAULT '',
     public_sort_order INTEGER NOT NULL DEFAULT 0,
+    nav_enabled INTEGER NOT NULL DEFAULT 0,
+    nav_sort_order INTEGER NOT NULL DEFAULT 100,
+    nav_label TEXT NOT NULL DEFAULT '',
+    prompt_refine_enabled INTEGER NOT NULL DEFAULT 1,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 
@@ -211,6 +216,10 @@ ensureColumn('upstream_app_candidates', 'public_enabled', 'INTEGER NOT NULL DEFA
 ensureColumn('upstream_app_candidates', 'public_description', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('upstream_app_candidates', 'public_doc', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('upstream_app_candidates', 'public_sort_order', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('upstream_app_candidates', 'nav_enabled', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('upstream_app_candidates', 'nav_sort_order', 'INTEGER NOT NULL DEFAULT 100');
+ensureColumn('upstream_app_candidates', 'nav_label', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('upstream_app_candidates', 'prompt_refine_enabled', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('tasks', 'input_file_path', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('tasks', 'input_file_name', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('tasks', 'input_mime_type', "TEXT NOT NULL DEFAULT ''");
@@ -456,6 +465,10 @@ function mapUpstreamAppCandidate(row) {
     publicDescription: row.public_description || '',
     publicDoc: row.public_doc || '',
     publicSortOrder: row.public_sort_order || 0,
+    navEnabled: Boolean(row.nav_enabled),
+    navSortOrder: row.nav_sort_order || 100,
+    navLabel: row.nav_label || '',
+    promptRefineEnabled: row.prompt_refine_enabled !== 0,
     sourceQuery: row.source_query,
     updatedAt: row.updated_at
   };
@@ -479,6 +492,10 @@ function mapPublicApp(row) {
     uploadType,
     description: row.public_description || row.name,
     doc: row.public_doc || '',
+    navEnabled: Boolean(row.nav_enabled),
+    navSortOrder: row.nav_sort_order || 100,
+    navLabel: row.nav_label || row.name,
+    promptRefineEnabled: row.prompt_refine_enabled !== 0,
     outputType: String(row.suggested_mode || '').includes('video') ? 'video' : 'image',
     upload: Boolean(row.upload_node_id)
   };
@@ -1000,6 +1017,7 @@ NODE
 - UPSTREAM_PASSWORD：ComfyAI 密码
 - IMAGE_TASK_CONCURRENCY：图片任务本地并发，默认 2
 - VIDEO_TASK_CONCURRENCY：视频任务本地并发，默认 1
+- COMFY_SUBMIT_TIMEOUT_MS：提交 ComfyAI 任务超时，默认 120000
 
 安全要求：
 - 不要把 API key、上游账号密码、访问码写进 git。
@@ -1987,6 +2005,7 @@ async function submitComfyTask({ taskId, appConfig, prompt, token, uploadFiles =
   }
   addTaskDebugLog(taskId, 'submit', 'request', {
     data,
+    timeoutMs: comfySubmitTimeoutMs,
     uploads: mappedUploads.map((upload) => ({
       slotKey: upload.slotKey,
       label: upload.label,
@@ -2004,7 +2023,7 @@ async function submitComfyTask({ taskId, appConfig, prompt, token, uploadFiles =
     method: 'POST',
     headers: buildComfyHeaders(token),
     body: form,
-    signal: AbortSignal.timeout(30000)
+    signal: AbortSignal.timeout(comfySubmitTimeoutMs)
   });
   const result = await response.json().catch(() => ({}));
   addTaskDebugLog(taskId, 'submit', 'response', { httpStatus: response.status, body: result });
@@ -3101,6 +3120,10 @@ async function handleApi(req, res, url) {
           public_description = ?,
           public_doc = ?,
           public_sort_order = ?,
+          nav_enabled = ?,
+          nav_sort_order = ?,
+          nav_label = ?,
+          prompt_refine_enabled = ?,
           updated_at = CURRENT_TIMESTAMP
       WHERE generate_id = ?
     `).run(
@@ -3108,13 +3131,20 @@ async function handleApi(req, res, url) {
       String(body.publicDescription || '').trim(),
       String(body.publicDoc || '').trim(),
       Number(body.publicSortOrder || 0),
+      parseBoolean(body.navEnabled) ? 1 : 0,
+      Number(body.navSortOrder || 100),
+      String(body.navLabel || '').trim(),
+      parseBoolean(body.promptRefineEnabled) ? 1 : 0,
       generateId
     );
     audit(admin.username, 'upsert', 'public_app', generateId, {
       name: candidate.name,
       publicEnabled: parseBoolean(body.publicEnabled),
+      navEnabled: parseBoolean(body.navEnabled),
+      promptRefineEnabled: parseBoolean(body.promptRefineEnabled),
       publicDescription: body.publicDescription,
-      publicSortOrder: body.publicSortOrder
+      publicSortOrder: body.publicSortOrder,
+      navSortOrder: body.navSortOrder
     });
     sendJson(res, 200, { ok: true, config: readAdminConfig() });
     return;

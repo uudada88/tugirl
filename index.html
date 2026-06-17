@@ -349,15 +349,32 @@
         resize: vertical;
       }
 
-      .prompt-template {
-        width: 130px;
+      .prompt-template-list {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: thin;
+      }
+
+      .prompt-template-button {
+        flex: 0 0 auto;
         min-height: 32px;
-        padding: 0 26px 0 10px;
+        border: 1px solid rgba(226, 58, 139, 0.34);
+        border-radius: 999px;
+        padding: 0 12px;
         border-color: rgba(226, 58, 139, 0.34);
         background: rgba(226, 58, 139, 0.08);
         color: var(--accent);
         font-size: 13px;
         font-weight: 950;
+      }
+
+      .prompt-template-button.is-active {
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        border-color: transparent;
+        color: #fff;
       }
 
       .prompt-actions {
@@ -1126,6 +1143,22 @@
         margin-bottom: 10px;
       }
 
+      .remember-access {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin: 0 0 12px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .remember-access input {
+        width: 16px;
+        min-height: 16px;
+        margin: 0;
+      }
+
       .mobile-nav a {
         display: grid;
         place-items: center;
@@ -1225,6 +1258,7 @@
         <h2>访问验证</h2>
         <p>请输入创作台访问码。</p>
         <input id="access-key-input" type="password" autocomplete="current-password" />
+        <label class="remember-access"><input id="remember-access-key" type="checkbox" />保存访问码</label>
         <button class="primary" id="access-login-button" type="button">进入创作台</button>
         <p id="access-error"></p>
       </div>
@@ -1272,7 +1306,6 @@
         <button class="tab" type="button" data-mode="image-image">图生图</button>
         <button class="tab" type="button" data-mode="text-video">文生视频</button>
         <button class="tab" type="button" data-mode="image-video">图生视频</button>
-        <button class="tab" type="button" data-mode="apps">应用</button>
       </div>
 
       <section class="app-picker" id="app-picker">
@@ -1286,9 +1319,7 @@
           <div class="form-stack">
             <label>
               <div class="label-row">
-                <select class="prompt-template" id="prompt-template-select" aria-label="提示词模板">
-                  <option value="">提示词模板</option>
-                </select>
+                <div class="prompt-template-list" id="prompt-template-list" aria-label="提示词模板"></div>
               </div>
               <textarea id="prompt">未来感玻璃温室，傍晚暖光，精致室内植物，电影感构图</textarea>
             </label>
@@ -1481,7 +1512,7 @@
       const subtitle = document.querySelector("#mode-subtitle");
       const formTitle = document.querySelector("#form-title");
       const promptInput = document.querySelector("#prompt");
-      const promptTemplateSelect = document.querySelector("#prompt-template-select");
+      const promptTemplateList = document.querySelector("#prompt-template-list");
       const refinePromptButton = document.querySelector("#refine-prompt-button");
       const restorePromptButton = document.querySelector("#restore-prompt-button");
       const historyPromptSelect = document.querySelector("#history-prompt-select");
@@ -1518,12 +1549,14 @@
       const refreshHistoryButton = document.querySelector("#refresh-history-button");
       const accessGate = document.querySelector("#access-gate");
       const accessKeyInput = document.querySelector("#access-key-input");
+      const rememberAccessKey = document.querySelector("#remember-access-key");
       const accessLoginButton = document.querySelector("#access-login-button");
       const accessError = document.querySelector("#access-error");
       const promptTipModal = document.querySelector("#prompt-tip-modal");
       const promptTipConfirm = document.querySelector("#prompt-tip-confirm");
       const promptTipNever = document.querySelector("#prompt-tip-never");
       const promptTipStorageKey = "acs-hide-prompt-refine-tip";
+      const savedAccessKeyStorageKey = "acs-public-access-key";
       let activeMode = "text-image";
       let isGenerating = false;
       let isRefiningPrompt = false;
@@ -1546,7 +1579,9 @@
       let accessToken = localStorage.getItem("acs-public-token") || "";
       let activeTabKey = "text-image";
       let publicApps = [];
+      let navApps = [];
       let selectedPublicApp = null;
+      let activeTemplateKey = "";
 
       let promptTemplates = {
         "text-image": [
@@ -1849,7 +1884,7 @@
       }
 
       function currentUploadType() {
-        if (activeTabKey === "apps" && selectedPublicApp?.uploadType === "video") return "video";
+        if (selectedPublicApp?.uploadType === "video") return "video";
         return "image";
       }
 
@@ -1863,6 +1898,11 @@
           return [{ key: "main", label: "视频", hint: "必填" }];
         }
         return uploadMode === "single" ? uploadSlots.slice(0, 1) : uploadSlots;
+      }
+
+      function uploadSlotHint(slot, uploadType) {
+        const pasteText = uploadType === "video" ? "可粘贴视频" : "可粘贴图片";
+        return `${slot.hint} · ${pasteText}`;
       }
 
       function renderUploadSlots() {
@@ -1887,7 +1927,7 @@
               <button class="upload-slot" type="button" data-upload-slot="${slot.key}">
                 ${preview}
                 <strong>${escapeHtml(slot.label)}</strong>
-                <small>${file ? `${escapeHtml(file.name)} · ${escapeHtml(formatBytes(file.size))}` : escapeHtml(slot.hint)}</small>
+                <small>${file ? `${escapeHtml(file.name)} · ${escapeHtml(formatBytes(file.size))}` : escapeHtml(uploadSlotHint(slot, uploadType))}</small>
                 <input data-upload-input="${slot.key}" type="file" accept="${escapeHtml(uploadAcceptForType(uploadType))}" />
               </button>
             `;
@@ -1905,6 +1945,39 @@
           selectedUploadPreviewUrls[slotKey] = URL.createObjectURL(file);
         }
         renderUploadSlots();
+      }
+
+      function pastedFilesFromEvent(event) {
+        const data = event.clipboardData;
+        if (!data) return [];
+        const files = [...(data.files || [])].filter((file) => file?.type);
+        if (files.length) return files;
+        return [...(data.items || [])]
+          .filter((item) => item.kind === "file")
+          .map((item) => item.getAsFile())
+          .filter(Boolean);
+      }
+
+      function fileMatchesUploadType(file, uploadType) {
+        const type = String(file?.type || "");
+        return uploadType === "video" ? type.startsWith("video/") : type.startsWith("image/");
+      }
+
+      function handleUploadPaste(event) {
+        const mode = modes[activeMode];
+        if (!mode?.upload && !selectedPublicApp?.upload) return;
+        const uploadType = currentUploadType();
+        const pastedFiles = pastedFilesFromEvent(event).filter((file) => fileMatchesUploadType(file, uploadType));
+        if (!pastedFiles.length) return;
+        event.preventDefault();
+
+        const slots = uploadSlotsForCurrentType();
+        const targetSlots = uploadType === "video" ? slots.slice(0, 1) : slots;
+        pastedFiles.slice(0, targetSlots.length).forEach((file, index) => {
+          const firstEmpty = targetSlots.find((slot) => !selectedUploadFiles[slot.key]);
+          const target = firstEmpty || targetSlots[index] || targetSlots[0];
+          if (target) setUploadSlotFile(target.key, file);
+        });
       }
 
       function setUploadMode(nextMode) {
@@ -2084,16 +2157,20 @@
         tabs.forEach((tab) => {
           tab.addEventListener("click", () => {
             if (isGenerating) return;
-            if (tab.dataset.mode === "apps") applyAppsTab();
+            if (tab.dataset.publicApp) selectPublicApp(tab.dataset.publicApp);
             else applyMode(tab.dataset.mode);
           });
         });
       }
 
       function renderModeTabs() {
-        modeTabs.innerHTML = Object.entries(modes)
+        const modeButtons = Object.entries(modes)
           .map(([modeKey, mode]) => `<button class="tab ${modeKey === activeTabKey ? "is-active" : ""}" type="button" data-mode="${modeKey}">${mode.label}</button>`)
-          .join("") + `<button class="tab ${activeTabKey === "apps" ? "is-active" : ""}" type="button" data-mode="apps">应用</button>`;
+          .join("");
+        const appButtons = navApps
+          .map((app) => `<button class="tab ${activeTabKey === `app:${app.generateId}` ? "is-active" : ""}" type="button" data-public-app="${escapeHtml(app.generateId)}">${escapeHtml(app.navLabel || app.name)}</button>`)
+          .join("");
+        modeTabs.innerHTML = modeButtons + appButtons;
         tabs = document.querySelectorAll(".tab");
         bindTabs();
       }
@@ -2106,42 +2183,25 @@
       }
 
       function selectPublicApp(generateId) {
-        selectedPublicApp = publicApps.find((app) => app.generateId === generateId) || publicApps[0] || null;
+        selectedPublicApp = publicApps.find((app) => app.generateId === generateId) || null;
         renderPublicApps();
         if (!selectedPublicApp) return;
-        applyMode(selectedPublicApp.suggestedMode || "text-image", { fromApp: true });
+        applyMode(selectedPublicApp.suggestedMode || "text-image", { fromApp: true, appTabKey: `app:${selectedPublicApp.generateId}` });
+        appPicker.classList.remove("is-visible");
         formTitle.textContent = selectedPublicApp.description || selectedPublicApp.name;
         subtitle.textContent = selectedPublicApp.description || selectedPublicApp.name;
         resultTitle.textContent = titleFromPrompt(promptInput.value, selectedPublicApp.name);
         resultMeta.textContent = selectedPublicApp.doc || selectedPublicApp.description || "请选择参数并添加任务";
       }
 
-      function applyAppsTab() {
-        activeTabKey = "apps";
-        tabs.forEach((tab) => tab.classList.toggle("is-active", tab.dataset.mode === "apps"));
-        appPicker.classList.add("is-visible");
-        if (!selectedPublicApp && publicApps.length) selectedPublicApp = publicApps[0];
-        renderPublicApps();
-        if (selectedPublicApp) selectPublicApp(selectedPublicApp.generateId);
-        else {
-          formTitle.textContent = "应用";
-          subtitle.textContent = "后台上架应用后可在这里选择。";
-          promptInput.value = "";
-          clearPromptRestore();
-          uploadBox.classList.remove("is-visible");
-          generateButton.textContent = "生成";
-        }
-      }
-
       function renderPromptTemplates(modeKey) {
         const templates = promptTemplates[modeKey] || [];
-        promptTemplateSelect.innerHTML = '<option value="">提示词模板</option>';
-        templates.forEach((template, index) => {
-          const option = document.createElement("option");
-          option.value = String(index);
-          option.textContent = template.name;
-          promptTemplateSelect.append(option);
-        });
+        promptTemplateList.innerHTML = templates.length
+          ? templates.map((template, index) => {
+              const key = `${modeKey}:${index}`;
+              return `<button class="prompt-template-button ${activeTemplateKey === key ? "is-active" : ""}" type="button" data-template-index="${index}">${escapeHtml(template.name)}</button>`;
+            }).join("")
+          : "";
       }
 
       function shouldShowPromptTip() {
@@ -2174,21 +2234,26 @@
           selectedPublicApp = null;
           appPicker.classList.remove("is-visible");
         } else {
-          activeTabKey = "apps";
-          appPicker.classList.add("is-visible");
+          activeTabKey = options.appTabKey || `app:${selectedPublicApp?.generateId || ""}`;
+          appPicker.classList.remove("is-visible");
         }
-        tabs.forEach((tab) => tab.classList.toggle("is-active", tab.dataset.mode === activeTabKey));
+        tabs.forEach((tab) => {
+          const key = tab.dataset.publicApp ? `app:${tab.dataset.publicApp}` : tab.dataset.mode;
+          tab.classList.toggle("is-active", key === activeTabKey);
+        });
         subtitle.textContent = mode.subtitle;
         formTitle.textContent = mode.label;
         promptInput.value = mode.prompt;
         clearPromptRestore();
+        activeTemplateKey = "";
         renderPromptTemplates(modeKey);
-        promptTemplateSelect.value = "";
         historyPromptSelect.value = "";
         styleSelect.value = "";
         aspectRatioSelect.value = "1:1";
+        refinePromptButton.classList.toggle("hidden", selectedPublicApp?.promptRefineEnabled === false);
+        if (selectedPublicApp?.promptRefineEnabled === false) clearPromptRestore();
         generateButton.textContent = mode.button;
-        uploadBox.classList.toggle("is-visible", mode.upload);
+        uploadBox.classList.toggle("is-visible", Boolean(mode.upload || selectedPublicApp?.upload));
         setUploadMode("single");
         clearUploadPreview();
         showResultPlaceholder("请添加任务");
@@ -2459,7 +2524,7 @@
 
       async function generateRealTask(mode) {
         const uploadType = currentUploadType();
-        if (mode.upload && !selectedUploadFiles.main) throw new Error(uploadType === "video" ? "请先上传视频" : "请先上传主图");
+        if ((mode.upload || selectedPublicApp?.upload) && !selectedUploadFiles.main) throw new Error(uploadType === "video" ? "请先上传视频" : "请先上传主图");
         const promptBeforeSubmit = promptBeforeRefine || promptInput.value.trim();
         const form = new FormData();
         form.set("modeKey", activeMode);
@@ -2528,10 +2593,14 @@
       bindTabs();
       renderUploadSlots();
 
-      promptTemplateSelect.addEventListener("change", () => {
-        if (promptTemplateSelect.value === "") return;
-        const template = promptTemplates[activeMode]?.[Number(promptTemplateSelect.value)];
+      promptTemplateList.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-template-index]");
+        if (!button) return;
+        const templateIndex = Number(button.dataset.templateIndex);
+        const template = promptTemplates[activeMode]?.[templateIndex];
         if (template) {
+          activeTemplateKey = `${activeMode}:${templateIndex}`;
+          renderPromptTemplates(activeMode);
           promptInput.value = template.prompt;
           clearPromptRestore();
           historyPromptSelect.value = "";
@@ -2549,6 +2618,10 @@
       });
 
       promptInput.addEventListener("input", () => {
+        if (activeTemplateKey) {
+          activeTemplateKey = "";
+          renderPromptTemplates(activeMode);
+        }
         if (!historyPromptSelect.value) return;
         historyPromptSelect.value = "";
         clearPromptRestore();
@@ -2594,6 +2667,7 @@
         if (!input) return;
         setUploadSlotFile(input.dataset.uploadInput, input.files?.[0] || null);
       });
+      document.addEventListener("paste", handleUploadPaste);
       clearUploadButton.addEventListener("click", (event) => {
         event.stopPropagation();
         clearUploadPreview();
@@ -2785,20 +2859,29 @@
           if (Object.keys(nextTemplates).length) promptTemplates = nextTemplates;
           if (Array.isArray(config.styles) && config.styles.length) styles = config.styles;
           publicApps = Array.isArray(config.publicApps) ? config.publicApps : [];
-          selectedPublicApp = publicApps.find((app) => app.generateId === selectedPublicApp?.generateId) || publicApps[0] || null;
+          navApps = publicApps
+            .filter((app) => app.navEnabled)
+            .sort((a, b) => Number(a.navSortOrder || 100) - Number(b.navSortOrder || 100) || String(a.navLabel || a.name).localeCompare(String(b.navLabel || b.name), "zh-Hans-CN"));
+          selectedPublicApp = publicApps.find((app) => app.generateId === selectedPublicApp?.generateId) || null;
           renderModeTabs();
           renderPublicApps();
           renderStyles();
-          if (activeTabKey === "apps") applyAppsTab();
+          if (activeTabKey.startsWith("app:") && selectedPublicApp) selectPublicApp(selectedPublicApp.generateId);
           else applyMode(modes[activeMode] ? activeMode : Object.keys(modes)[0]);
         } catch {
           // Static file preview keeps using built-in defaults.
         }
       }
 
-      loadPublicConfig();
-      ensureAccess().catch(() => {});
-      accessLoginButton.addEventListener("click", async () => {
+      function loadSavedAccessKey() {
+        const savedKey = localStorage.getItem(savedAccessKeyStorageKey) || "";
+        if (!savedKey) return false;
+        accessKeyInput.value = savedKey;
+        rememberAccessKey.checked = true;
+        return true;
+      }
+
+      async function loginWithAccessKey() {
         accessLoginButton.disabled = true;
         accessLoginButton.textContent = "验证中...";
         accessError.textContent = "";
@@ -2812,6 +2895,8 @@
           if (!response.ok || !data.token) throw new Error(data.error || "验证失败");
           accessToken = data.token;
           localStorage.setItem("acs-public-token", accessToken);
+          if (rememberAccessKey.checked) localStorage.setItem(savedAccessKeyStorageKey, accessKeyInput.value);
+          else localStorage.removeItem(savedAccessKeyStorageKey);
           accessGate.classList.remove("is-visible");
           await loadPublicConfig();
           await loadHistory().catch(() => {});
@@ -2821,7 +2906,14 @@
           accessLoginButton.disabled = false;
           accessLoginButton.textContent = "进入创作台";
         }
-      });
+      }
+
+      loadPublicConfig();
+      const hasSavedAccessKey = loadSavedAccessKey();
+      ensureAccess().then(() => {
+        if (accessGate.classList.contains("is-visible") && hasSavedAccessKey) loginWithAccessKey();
+      }).catch(() => {});
+      accessLoginButton.addEventListener("click", loginWithAccessKey);
       loadHistory().catch(() => {});
       window.setInterval(() => loadHistory().catch(() => {}), 30000);
     </script>
