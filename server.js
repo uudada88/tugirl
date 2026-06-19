@@ -65,8 +65,21 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS prompt_templates (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     mode_key TEXT NOT NULL,
+    scope_type TEXT NOT NULL DEFAULT 'mode',
+    scope_id TEXT NOT NULL DEFAULT '',
     title TEXT NOT NULL,
     prompt TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS waiting_tips (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    status_scope TEXT NOT NULL DEFAULT 'all',
+    output_scope TEXT NOT NULL DEFAULT 'all',
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
     enabled INTEGER NOT NULL DEFAULT 1,
     sort_order INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -210,6 +223,9 @@ db.exec(`
 `);
 
 ensureColumn('prompt_refine_configs', 'fallback_enabled', 'INTEGER NOT NULL DEFAULT 1');
+ensureColumn('prompt_templates', 'scope_type', "TEXT NOT NULL DEFAULT 'mode'");
+ensureColumn('prompt_templates', 'scope_id', "TEXT NOT NULL DEFAULT ''");
+db.prepare("UPDATE prompt_templates SET scope_type = 'mode', scope_id = mode_key WHERE scope_id = ''").run();
 ensureColumn('upstream_apps', 'upload_node_id', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('upstream_apps', 'upload_slots_json', "TEXT NOT NULL DEFAULT '{}'");
 ensureColumn('upstream_app_candidates', 'public_enabled', 'INTEGER NOT NULL DEFAULT 0');
@@ -289,6 +305,18 @@ function seedDefaults() {
     ].forEach((item) => insertTemplate.run(...item));
   }
 
+  const waitingTipCount = db.prepare('SELECT COUNT(*) AS count FROM waiting_tips').get().count;
+  if (waitingTipCount === 0) {
+    const insertWaitingTip = db.prepare('INSERT INTO waiting_tips (status_scope, output_scope, title, body, enabled, sort_order) VALUES (?, ?, ?, ?, 1, ?)');
+    [
+      ['preparing', 'all', '准备中', '系统正在整理提示词、上传文件和生成参数。\n如果上传了参考图，清晰主体和干净边缘会让结果更稳定。', 10],
+      ['queued', 'all', '排队中', '任务已经进入队列，请不要重复提交同一任务。\n等待时可以检查提示词是否包含主体、场景、光线、镜头和风格。', 20],
+      ['running', 'image', '图片生成中', '图片生成通常会先确定构图，再补充细节。\n如果想要更稳定的人物或产品，建议在提示词里写清楚保留哪些特征。', 30],
+      ['running', 'video', '视频生成中', '视频生成比图片更慢，动作越复杂越容易增加等待时间。\n建议使用明确、克制的动作描述，例如缓慢转头、轻微推进、光影流动。', 40],
+      ['downloading', 'all', '保存结果中', '上游已经返回结果，系统正在保存文件和生成预览。\n保存完成后可以在历史记录里查看参数、下载原图或视频。', 50]
+    ].forEach((item) => insertWaitingTip.run(...item));
+  }
+
   const providerCount = db.prepare('SELECT COUNT(*) AS count FROM providers').get().count;
   if (providerCount === 0) {
     const insertProvider = db.prepare('INSERT INTO providers (provider_key, type, name, base_url, model, enabled, timeout_ms) VALUES (?, ?, ?, ?, ?, ?, ?)');
@@ -338,13 +366,14 @@ function ensureColumn(tableName, columnName, definition) {
 function readPublicConfig() {
   const modes = db.prepare('SELECT * FROM mode_configs WHERE enabled = 1 ORDER BY sort_order, mode_key').all().map(mapMode);
   const styles = db.prepare('SELECT * FROM style_configs WHERE enabled = 1 ORDER BY sort_order, style_key').all().map(mapStyle);
-  const templates = db.prepare('SELECT * FROM prompt_templates WHERE enabled = 1 ORDER BY mode_key, sort_order, id').all().map(mapTemplate);
+  const templates = db.prepare('SELECT * FROM prompt_templates WHERE enabled = 1 ORDER BY scope_type, scope_id, sort_order, id').all().map(mapTemplate);
+  const waitingTips = db.prepare('SELECT * FROM waiting_tips WHERE enabled = 1 ORDER BY status_scope, output_scope, sort_order, id').all().map(mapWaitingTip);
   const publicApps = db.prepare(`
     SELECT * FROM upstream_app_candidates
     WHERE public_enabled = 1
     ORDER BY public_sort_order, used_count DESC, updated_at DESC
   `).all().map(mapPublicApp);
-  return { modes, styles, templates, publicApps };
+  return { modes, styles, templates, waitingTips, publicApps };
 }
 
 function readAdminConfig() {
@@ -352,7 +381,8 @@ function readAdminConfig() {
     ...readPublicConfig(),
     allModes: db.prepare('SELECT * FROM mode_configs ORDER BY sort_order, mode_key').all().map(mapMode),
     allStyles: db.prepare('SELECT * FROM style_configs ORDER BY sort_order, style_key').all().map(mapStyle),
-    allTemplates: db.prepare('SELECT * FROM prompt_templates ORDER BY mode_key, sort_order, id').all().map(mapTemplate),
+    allTemplates: db.prepare('SELECT * FROM prompt_templates ORDER BY scope_type, scope_id, sort_order, id').all().map(mapTemplate),
+    allWaitingTips: db.prepare('SELECT * FROM waiting_tips ORDER BY status_scope, output_scope, sort_order, id').all().map(mapWaitingTip),
     providers: db.prepare('SELECT * FROM providers ORDER BY id').all().map(mapProvider),
     upstreamApps: db.prepare('SELECT * FROM upstream_apps ORDER BY mode_key').all().map(mapUpstreamApp),
     upstreamAppCandidates: db.prepare('SELECT * FROM upstream_app_candidates ORDER BY adult_flag, used_count DESC, updated_at DESC LIMIT 80').all().map(mapUpstreamAppCandidate),
@@ -395,9 +425,23 @@ function mapTemplate(row) {
   return {
     id: row.id,
     modeKey: row.mode_key,
+    scopeType: row.scope_type || 'mode',
+    scopeId: row.scope_id || row.mode_key,
     name: row.title,
     title: row.title,
     prompt: row.prompt,
+    enabled: Boolean(row.enabled),
+    sortOrder: row.sort_order
+  };
+}
+
+function mapWaitingTip(row) {
+  return {
+    id: row.id,
+    statusScope: row.status_scope || 'all',
+    outputScope: row.output_scope || 'all',
+    title: row.title,
+    body: row.body,
     enabled: Boolean(row.enabled),
     sortOrder: row.sort_order
   };
@@ -446,7 +490,26 @@ function mapUpstreamApp(row) {
   };
 }
 
+function appUploadTypeFromOption(row) {
+  const optionSummary = parseJsonObject(row.option_summary_json, {});
+  const uploadNode = Array.isArray(optionSummary.uploadNodes)
+    ? optionSummary.uploadNodes.find((node) => String(node.nodeId) === String(row.upload_node_id)) || optionSummary.uploadNodes[0]
+    : null;
+  return String(uploadNode?.inputsType || '').toLowerCase().includes('video') ? 'video' : 'image';
+}
+
+function appOutputTypeFromSuggestedMode(suggestedMode) {
+  return String(suggestedMode || '').includes('video') ? 'video' : 'image';
+}
+
+function appTemplateModeKey({ suggestedMode, uploadType, outputType }) {
+  if (outputType === 'video' && uploadType === 'video') return 'video-video';
+  return suggestedMode || (outputType === 'video' ? 'text-video' : uploadType === 'image' ? 'image-image' : 'text-image');
+}
+
 function mapUpstreamAppCandidate(row) {
+  const uploadType = appUploadTypeFromOption(row);
+  const outputType = appOutputTypeFromSuggestedMode(row.suggested_mode);
   return {
     generateId: row.generate_id,
     appId: row.app_id,
@@ -459,6 +522,9 @@ function mapUpstreamAppCandidate(row) {
     promptNodeId: row.prompt_node_id,
     uploadNodeId: row.upload_node_id,
     suggestedMode: row.suggested_mode,
+    uploadType,
+    outputType,
+    templateModeKey: appTemplateModeKey({ suggestedMode: row.suggested_mode, uploadType, outputType }),
     adultFlag: Boolean(row.adult_flag),
     optionSummary: JSON.parse(row.option_summary_json || '{}'),
     publicEnabled: Boolean(row.public_enabled),
@@ -480,6 +546,7 @@ function mapPublicApp(row) {
     ? optionSummary.uploadNodes.find((node) => String(node.nodeId) === String(row.upload_node_id)) || optionSummary.uploadNodes[0]
     : null;
   const uploadType = String(uploadNode?.inputsType || '').toLowerCase().includes('video') ? 'video' : 'image';
+  const outputType = appOutputTypeFromSuggestedMode(row.suggested_mode);
   return {
     generateId: row.generate_id,
     appId: row.app_id,
@@ -490,13 +557,14 @@ function mapPublicApp(row) {
     promptNodeId: row.prompt_node_id,
     uploadNodeId: row.upload_node_id,
     uploadType,
+    templateModeKey: appTemplateModeKey({ suggestedMode: row.suggested_mode, uploadType, outputType }),
     description: row.public_description || row.name,
     doc: row.public_doc || '',
     navEnabled: Boolean(row.nav_enabled),
     navSortOrder: row.nav_sort_order || 100,
     navLabel: row.nav_label || row.name,
     promptRefineEnabled: row.prompt_refine_enabled !== 0,
-    outputType: String(row.suggested_mode || '').includes('video') ? 'video' : 'image',
+    outputType,
     upload: Boolean(row.upload_node_id)
   };
 }
@@ -914,6 +982,7 @@ function exportConfigSnapshot() {
     modeConfigs: db.prepare('SELECT * FROM mode_configs ORDER BY sort_order, mode_key').all(),
     styleConfigs: db.prepare('SELECT * FROM style_configs ORDER BY sort_order, style_key').all(),
     promptTemplates: db.prepare('SELECT * FROM prompt_templates ORDER BY mode_key, sort_order, id').all(),
+    waitingTips: db.prepare('SELECT * FROM waiting_tips ORDER BY status_scope, output_scope, sort_order, id').all(),
     providers: db.prepare('SELECT id, provider_key, type, name, base_url, model, enabled, timeout_ms, updated_at FROM providers ORDER BY id').all(),
     promptRefineConfig: db.prepare('SELECT * FROM prompt_refine_configs WHERE id = 1').get(),
     upstreamApps: db.prepare('SELECT * FROM upstream_apps ORDER BY mode_key').all()
@@ -3231,16 +3300,29 @@ async function handleApi(req, res, url) {
     const admin = requireAdmin(req, res);
     if (!admin) return;
     const body = await readBody(req);
-    const modeKey = String(body.modeKey || '').trim();
+    const scopeType = String(body.scopeType || 'mode').trim() === 'app' ? 'app' : 'mode';
+    const scopeId = String(body.scopeId || body.modeKey || '').trim();
+    const modeKey = scopeType === 'app'
+      ? String(body.modeKey || 'text-image').trim()
+      : scopeId;
     const title = String(body.title || '').trim();
     const prompt = String(body.prompt || '').trim();
-    if (!modeKey || !title || !prompt) {
-      sendJson(res, 400, { error: 'template_mode_title_prompt_required' });
+    if (!scopeId || !modeKey || !title || !prompt) {
+      sendJson(res, 400, { error: 'template_scope_title_prompt_required' });
       return;
     }
+    if (scopeType === 'app') {
+      const app = db.prepare('SELECT suggested_mode FROM upstream_app_candidates WHERE generate_id = ?').get(scopeId);
+      if (!app) {
+        sendJson(res, 400, { error: 'template_app_not_found' });
+        return;
+      }
+    }
     if (body.id) {
-      db.prepare('UPDATE prompt_templates SET mode_key=?, title=?, prompt=?, enabled=?, sort_order=?, updated_at=CURRENT_TIMESTAMP WHERE id=?').run(
+      db.prepare('UPDATE prompt_templates SET mode_key=?, scope_type=?, scope_id=?, title=?, prompt=?, enabled=?, sort_order=?, updated_at=CURRENT_TIMESTAMP WHERE id=?').run(
         modeKey,
+        scopeType,
+        scopeId,
         title,
         prompt,
         parseBoolean(body.enabled) ? 1 : 0,
@@ -3248,8 +3330,10 @@ async function handleApi(req, res, url) {
         Number(body.id)
       );
     } else {
-      db.prepare('INSERT INTO prompt_templates (mode_key, title, prompt, enabled, sort_order) VALUES (?, ?, ?, ?, ?)').run(
+      db.prepare('INSERT INTO prompt_templates (mode_key, scope_type, scope_id, title, prompt, enabled, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
         modeKey,
+        scopeType,
+        scopeId,
         title,
         prompt,
         parseBoolean(body.enabled) ? 1 : 0,
@@ -3259,6 +3343,8 @@ async function handleApi(req, res, url) {
     audit(admin.username, 'upsert', 'prompt_template', body.id || 'new', {
       ...body,
       modeKey,
+      scopeType,
+      scopeId,
       title,
       enabled: parseBoolean(body.enabled)
     });
@@ -3280,6 +3366,71 @@ async function handleApi(req, res, url) {
     audit(admin.username, 'delete', 'prompt_template', String(id), {
       modeKey: template.mode_key,
       title: template.title
+    });
+    sendJson(res, 200, { ok: true, config: readAdminConfig() });
+    return;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/admin/waiting-tips') {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    const body = await readBody(req);
+    const allowedStatuses = new Set(['all', 'preparing', 'queued', 'running', 'downloading']);
+    const allowedOutputs = new Set(['all', 'image', 'video']);
+    const statusScope = allowedStatuses.has(String(body.statusScope || 'all')) ? String(body.statusScope || 'all') : 'all';
+    const outputScope = allowedOutputs.has(String(body.outputScope || 'all')) ? String(body.outputScope || 'all') : 'all';
+    const title = String(body.title || '').trim();
+    const tipBody = String(body.body || '').trim();
+    if (!title || !tipBody) {
+      sendJson(res, 400, { error: 'waiting_tip_title_body_required' });
+      return;
+    }
+    if (body.id) {
+      db.prepare('UPDATE waiting_tips SET status_scope=?, output_scope=?, title=?, body=?, enabled=?, sort_order=?, updated_at=CURRENT_TIMESTAMP WHERE id=?').run(
+        statusScope,
+        outputScope,
+        title,
+        tipBody,
+        parseBoolean(body.enabled) ? 1 : 0,
+        Number(body.sortOrder || 0),
+        Number(body.id)
+      );
+    } else {
+      db.prepare('INSERT INTO waiting_tips (status_scope, output_scope, title, body, enabled, sort_order) VALUES (?, ?, ?, ?, ?, ?)').run(
+        statusScope,
+        outputScope,
+        title,
+        tipBody,
+        parseBoolean(body.enabled) ? 1 : 0,
+        Number(body.sortOrder || 0)
+      );
+    }
+    audit(admin.username, 'upsert', 'waiting_tip', body.id || 'new', {
+      ...body,
+      statusScope,
+      outputScope,
+      title,
+      enabled: parseBoolean(body.enabled)
+    });
+    sendJson(res, 200, { ok: true, config: readAdminConfig() });
+    return;
+  }
+
+  const waitingTipDeleteMatch = url.pathname.match(/^\/api\/admin\/waiting-tips\/(\d+)$/);
+  if (req.method === 'DELETE' && waitingTipDeleteMatch) {
+    const admin = requireAdmin(req, res);
+    if (!admin) return;
+    const id = Number(waitingTipDeleteMatch[1]);
+    const tip = db.prepare('SELECT * FROM waiting_tips WHERE id = ?').get(id);
+    if (!tip) {
+      sendJson(res, 404, { error: 'waiting_tip_not_found' });
+      return;
+    }
+    db.prepare('DELETE FROM waiting_tips WHERE id = ?').run(id);
+    audit(admin.username, 'delete', 'waiting_tip', String(id), {
+      title: tip.title,
+      statusScope: tip.status_scope,
+      outputScope: tip.output_scope
     });
     sendJson(res, 200, { ok: true, config: readAdminConfig() });
     return;

@@ -683,14 +683,33 @@
         z-index: 0;
         display: grid;
         place-items: center;
+        align-content: center;
+        gap: 10px;
+        padding: 36px;
         background: #ece7ee;
         color: #7b6175;
         font-size: 22px;
         font-weight: 950;
+        text-align: center;
       }
 
       .result-placeholder.hidden {
         display: none;
+      }
+
+      .result-placeholder-title {
+        color: #4f3148;
+        font-size: 24px;
+        font-weight: 950;
+      }
+
+      .result-placeholder-tip {
+        max-width: 520px;
+        color: #7b6175;
+        font-size: 15px;
+        font-weight: 760;
+        line-height: 1.8;
+        white-space: pre-line;
       }
 
       .result-stage.is-generating img,
@@ -1582,6 +1601,38 @@
       let navApps = [];
       let selectedPublicApp = null;
       let activeTemplateKey = "";
+      let waitingTips = [
+        {
+          statusScope: "preparing",
+          outputScope: "all",
+          title: "准备中",
+          body: "系统正在整理提示词、上传文件和生成参数。\n如果上传了参考图，清晰主体和干净边缘会让结果更稳定。"
+        },
+        {
+          statusScope: "queued",
+          outputScope: "all",
+          title: "排队中",
+          body: "任务已经进入队列，请不要重复提交同一任务。\n等待时可以检查提示词是否包含主体、场景、光线、镜头和风格。"
+        },
+        {
+          statusScope: "running",
+          outputScope: "image",
+          title: "图片生成中",
+          body: "图片生成通常会先确定构图，再补充细节。\n如果想要更稳定的人物或产品，建议在提示词里写清楚保留哪些特征。"
+        },
+        {
+          statusScope: "running",
+          outputScope: "video",
+          title: "视频生成中",
+          body: "视频生成比图片更慢，动作越复杂越容易增加等待时间。\n建议使用明确、克制的动作描述，例如缓慢转头、轻微推进、光影流动。"
+        },
+        {
+          statusScope: "downloading",
+          outputScope: "all",
+          title: "保存结果中",
+          body: "上游已经返回结果，系统正在保存文件和生成预览。\n保存完成后可以在历史记录里查看参数、下载原图或视频。"
+        }
+      ];
 
       let promptTemplates = {
         "text-image": [
@@ -1717,6 +1768,37 @@
         return ["created", "validating", "submitted", "queued", "running", "downloading"].includes(status);
       }
 
+      function waitingStatusScope(status) {
+        if (["created", "validating"].includes(status)) return "preparing";
+        if (["submitted", "queued"].includes(status)) return "queued";
+        if (status === "running") return "running";
+        if (status === "downloading") return "downloading";
+        return "";
+      }
+
+      function outputTypeForMode(modeKey) {
+        return modes[modeKey]?.outputType || (String(modeKey || "").includes("video") ? "video" : "image");
+      }
+
+      function stableIndex(seed, length) {
+        if (!length) return 0;
+        let hash = 0;
+        for (const char of String(seed || "")) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+        return hash % length;
+      }
+
+      function waitingTipFor(status, outputType = "image", seed = "") {
+        const statusScope = waitingStatusScope(status);
+        if (!statusScope) return null;
+        const enabledTips = waitingTips.filter((tip) => tip.enabled !== false);
+        const exact = enabledTips.filter((tip) => tip.statusScope === statusScope && tip.outputScope === outputType);
+        const statusOnly = enabledTips.filter((tip) => tip.statusScope === statusScope && tip.outputScope === "all");
+        const outputOnly = enabledTips.filter((tip) => tip.statusScope === "all" && tip.outputScope === outputType);
+        const fallback = enabledTips.filter((tip) => tip.statusScope === "all" && tip.outputScope === "all");
+        const candidates = exact.length ? exact : statusOnly.length ? statusOnly : outputOnly.length ? outputOnly : fallback;
+        return candidates[stableIndex(`${seed}:${statusScope}:${outputType}`, candidates.length)] || null;
+      }
+
       function taskImage(task) {
         return task.media?.[0]?.thumbnail_url || task.outputUrl || task.media?.[0]?.public_url || modes[task.modeKey]?.image || "assets/text-to-image.jpg";
       }
@@ -1739,8 +1821,11 @@
         return `<img class="${className}" src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" />`;
       }
 
-      function showResultPlaceholder(text = "正在加载") {
-        resultPlaceholder.textContent = text;
+      function showResultPlaceholder(text = "正在加载", options = {}) {
+        const tip = options.status ? waitingTipFor(options.status, options.outputType || "image", options.seed || currentTaskId || previewedTaskId || text) : null;
+        resultPlaceholder.innerHTML = tip
+          ? `<div class="result-placeholder-title">${escapeHtml(tip.title || text)}</div><div class="result-placeholder-tip">${escapeHtml(tip.body || text)}</div>`
+          : `<div class="result-placeholder-title">${escapeHtml(text)}</div>`;
         resultPlaceholder.classList.remove("hidden");
         resultImage.classList.add("hidden");
         resultVideo.pause();
@@ -1756,10 +1841,20 @@
 
       function showResultMedia(url, mimeType = "", options = {}) {
         if (!url) {
-          showResultPlaceholder(options.placeholderText || "请添加任务");
+          showResultPlaceholder(options.placeholderText || "请添加任务", {
+            status: options.placeholderStatus,
+            outputType: options.outputType,
+            seed: options.tipSeed
+          });
           return;
         }
-        if (options.loadingText) showResultPlaceholder(options.loadingText);
+        if (options.loadingText) {
+          showResultPlaceholder(options.loadingText, {
+            status: options.placeholderStatus,
+            outputType: options.outputType,
+            seed: options.tipSeed
+          });
+        }
         previewVideoUrl = options.videoUrl || "";
         previewVideoMimeType = options.videoMimeType || "";
         videoPlayButton.classList.add("hidden");
@@ -2073,6 +2168,9 @@
           poster: previewPosterForTask(task),
           loadingText: outputUrl ? "正在加载" : "",
           placeholderText: isActiveTask(task.status) ? statusText(task.status) : "请添加任务",
+          placeholderStatus: isActiveTask(task.status) ? task.status : "",
+          outputType: task.outputType || mode.outputType || outputTypeForMode(task.modeKey),
+          tipSeed: task.id,
           ...previewVideoOptions(firstMedia, originalUrl)
         });
         renderResultGallery(media);
@@ -2195,10 +2293,13 @@
       }
 
       function renderPromptTemplates(modeKey) {
-        const templates = promptTemplates[modeKey] || [];
+        const templateScopeKey = selectedPublicApp ? `app:${selectedPublicApp.generateId}` : `mode:${modeKey}`;
+        const appModeScopeKey = selectedPublicApp ? `mode:${selectedPublicApp.templateModeKey || selectedPublicApp.suggestedMode || modeKey}` : "";
+        const effectiveTemplateScopeKey = promptTemplates[templateScopeKey] ? templateScopeKey : selectedPublicApp ? appModeScopeKey : (promptTemplates[`mode:${modeKey}`] ? `mode:${modeKey}` : modeKey);
+        const templates = promptTemplates[effectiveTemplateScopeKey] || [];
         promptTemplateList.innerHTML = templates.length
           ? templates.map((template, index) => {
-              const key = `${modeKey}:${index}`;
+              const key = `${effectiveTemplateScopeKey}:${index}`;
               return `<button class="prompt-template-button ${activeTemplateKey === key ? "is-active" : ""}" type="button" data-template-index="${index}">${escapeHtml(template.name)}</button>`;
             }).join("")
           : "";
@@ -2466,6 +2567,13 @@
             resultMeta.textContent = data.task.upstreamRequestId
               ? `${mode.label} · ${statusText(data.task.status)} · ${elapsedText}${slowNote} · ${data.task.upstreamRequestId}`
               : `${mode.label} · ${statusText(data.task.status)} · ${elapsedText}${lastEvent ? ` · ${lastEvent}` : ""}`;
+            if (!data.task.outputUrl && !(data.media || []).length) {
+              showResultPlaceholder(statusText(data.task.status), {
+                status: data.task.status,
+                outputType: data.task.outputType || mode.outputType,
+                seed: data.task.id
+              });
+            }
           }
 
           if (data.task.status === "succeeded") {
@@ -2597,9 +2705,13 @@
         const button = event.target.closest("[data-template-index]");
         if (!button) return;
         const templateIndex = Number(button.dataset.templateIndex);
-        const template = promptTemplates[activeMode]?.[templateIndex];
+        const templateScopeKey = selectedPublicApp ? `app:${selectedPublicApp.generateId}` : `mode:${activeMode}`;
+        const appModeScopeKey = selectedPublicApp ? `mode:${selectedPublicApp.templateModeKey || selectedPublicApp.suggestedMode || activeMode}` : "";
+        const effectiveTemplateScopeKey = promptTemplates[templateScopeKey] ? templateScopeKey : selectedPublicApp ? appModeScopeKey : (promptTemplates[`mode:${activeMode}`] ? `mode:${activeMode}` : activeMode);
+        const templateList = promptTemplates[effectiveTemplateScopeKey] || [];
+        const template = templateList[templateIndex];
         if (template) {
-          activeTemplateKey = `${activeMode}:${templateIndex}`;
+          activeTemplateKey = `${effectiveTemplateScopeKey}:${templateIndex}`;
           renderPromptTemplates(activeMode);
           promptInput.value = template.prompt;
           clearPromptRestore();
@@ -2852,11 +2964,17 @@
           });
           const nextTemplates = {};
           config.templates.forEach((template) => {
-            if (!nextTemplates[template.modeKey]) nextTemplates[template.modeKey] = [];
-            nextTemplates[template.modeKey].push(template);
+            const key = `${template.scopeType || "mode"}:${template.scopeId || template.modeKey}`;
+            if (!nextTemplates[key]) nextTemplates[key] = [];
+            nextTemplates[key].push(template);
+            if ((template.scopeType || "mode") === "mode") {
+              if (!nextTemplates[template.modeKey]) nextTemplates[template.modeKey] = [];
+              nextTemplates[template.modeKey].push(template);
+            }
           });
           if (Object.keys(nextModes).length) modes = nextModes;
           if (Object.keys(nextTemplates).length) promptTemplates = nextTemplates;
+          if (Array.isArray(config.waitingTips)) waitingTips = config.waitingTips;
           if (Array.isArray(config.styles) && config.styles.length) styles = config.styles;
           publicApps = Array.isArray(config.publicApps) ? config.publicApps : [];
           navApps = publicApps
